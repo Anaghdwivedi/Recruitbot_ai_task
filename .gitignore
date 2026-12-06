@@ -1,0 +1,23 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode & test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Transient runtime web uploads (keep official FloorPlan1 & FloorPlan2 outputs tracked!)
+outputs/_uploads/
+
+# OS & Editor metadata
+.DS_Store
+Thumbs.db
+*.swp
+~$*.xlsx

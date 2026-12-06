@@ -1,0 +1,1 @@
+"""Classical Computer Vision subpackage."""

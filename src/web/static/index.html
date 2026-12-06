@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architectural Vision Studio — Wall, Grid & Opening Analyzer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">CV</div>
+      <div>
+        <h1>Architectural Vision Studio</h1>
+        <p>100% Pixel-Based Computer Vision • FloorPlanNet (PyTorch/ONNX) • RapidOCR • Tasks 1–4</p>
+      </div>
+    </div>
+    <div class="topbar-status" id="modelStatusBadge">Loading FloorPlanNet metrics…</div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Control Rail -->
+    <aside class="sidebar">
+      <section class="panel">
+        <h2>Floor Plan Projects</h2>
+        <div id="projectList" class="project-list"></div>
+
+        <label class="upload-box" for="fileUploadInput">
+          <span class="upload-title">+ Upload PDF / PNG / JPG</span>
+          <span class="upload-sub">Runs pure-CV Tasks 1–4 live</span>
+          <input id="fileUploadInput" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" hidden />
+        </label>
+        <div id="uploadSpinner" class="spinner-banner hidden">Running OCR + FloorPlanNet + Geometry…</div>
+      </section>
+
+      <section class="panel">
+        <h2>Canvas View & Layers</h2>
+        <div class="mode-select">
+          <label>Display Mode</label>
+          <select id="viewModeSelect">
+            <option value="interactive">Interactive Live CV Overlay</option>
+            <option value="Task1_Walls_Annotated.png">Task 1 — Wall Thickness & IDs (PNG)</option>
+            <option value="Task2_Grids_Annotated.png">Task 2 — Grid Wall Lengths (PNG)</option>
+            <option value="Task3_Openings_Annotated.png">Task 3 — Door/Window Wall Map (PNG)</option>
+            <option value="Task4_Opening_Widths_Annotated.png">Task 4 — Opening Widths (PNG)</option>
+          </select>
+        </div>
+
+        <div id="layerToggles" class="toggles">
+          <label class="toggle-row">
+            <input type="checkbox" id="chkWalls" checked />
+            <span>Task 1: Colour-Coded Walls (125 / 150 / 250 mm)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chkGrids" checked />
+            <span>Task 2: Numbered & Alphabetical Grids</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chkOpenings" checked />
+            <span>Task 3: Doors (D*) & Windows (W*)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chkWidths" checked />
+            <span>Task 4: Jamb Width Callouts (mm)</span>
+          </label>
+        </div>
+
+        <div class="legend-mini">
+          <div class="leg-item"><span class="swatch" style="background:#E53935"></span>125 mm Wall (Red)</div>
+          <div class="leg-item"><span class="swatch" style="background:#1E88E5"></span>150 mm Wall (Blue)</div>
+          <div class="leg-item"><span class="swatch" style="background:#1B8A3D"></span>230 / 250 mm Wall (Green)</div>
+          <div class="leg-item"><span class="swatch" style="background:#F57C00"></span>Door Opening (D1..Dn)</div>
+          <div class="leg-item"><span class="swatch" style="background:#0D47A1"></span>Window / Vent (W1..Wm)</div>
+        </div>
+      </section>
+
+      <section class="panel" id="downloadsPanel">
+        <h2>Deliverables Export</h2>
+        <div id="downloadLinks" class="download-links"></div>
+      </section>
+    </aside>
+
+    <!-- Center Interactive Pan/Zoom Canvas -->
+    <main class="canvas-stage">
+      <div class="canvas-toolbar">
+        <button id="btnZoomIn" title="Zoom In">+</button>
+        <button id="btnZoomOut" title="Zoom Out">−</button>
+        <button id="btnFit" title="Fit Floor Plan">Fit View</button>
+        <span id="zoomReadout" class="coord-pill">100%</span>
+        <span id="cursorReadout" class="coord-pill">X: 0 mm, Y: 0 mm</span>
+      </div>
+      <div class="canvas-Wrap" id="canvasContainer">
+        <canvas id="planCanvas"></canvas>
+        <div id="hoverTooltip" class="hover-tooltip hidden"></div>
+      </div>
+    </main>
+
+    <!-- Right Structured Data & Analytics Inspector -->
+    <aside class="inspector">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="walls">Task 1: Walls</button>
+        <button class="tab-btn" data-tab="grids">Task 2: Grids</button>
+        <button class="tab-btn" data-tab="openings">Task 3 & 4: D/W</button>
+        <button class="tab-btn" data-tab="model">DL Model</button>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="tableSearch" placeholder="Filter by ID (e.g. WL-005, Grid A, D3, 250)..." />
+      </div>
+
+      <div class="table-container" id="tableContainer"></div>
+    </aside>
+  </div>
+
+  <script src="/static/studio.js"></script>
+</body>
+</html>
