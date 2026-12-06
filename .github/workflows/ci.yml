@@ -31,4 +31,4 @@ jobs:
 
       - name: Verify Opening-Bridging Invariant & Web Studio API
         run: |
-          pytest tests/test_task1_bridging.py tests/test_web_api.py -v
+          python -m pytest tests/test_task1_bridging.py tests/test_web_api.py -v
