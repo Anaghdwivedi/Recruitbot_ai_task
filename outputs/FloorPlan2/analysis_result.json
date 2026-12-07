@@ -11,36 +11,36 @@
     "inlier_std_pct": 0.426
   },
   "summary": {
-    "wall_count": 29,
-    "total_wall_length_mm": 163770.2,
+    "wall_count": 31,
+    "total_wall_length_mm": 137013.2,
     "thickness_breakdown": {
       "75 mm": 1,
       "125 mm": 15,
-      "250 mm": 12,
+      "250 mm": 14,
       "300 mm": 1
     },
     "numbered_grids_count": 7,
-    "numbered_grids_total_mm": 57131.7,
+    "numbered_grids_total_mm": 52175.1,
     "alphabetical_grids_count": 8,
-    "alphabetical_grids_total_mm": 65249.0,
-    "doors_count": 19,
-    "windows_count": 19
+    "alphabetical_grids_total_mm": 61274.9,
+    "doors_count": 12,
+    "windows_count": 18
   },
   "walls": [
     {
       "wall_id": "WL-001",
       "orientation": "H",
       "thickness_mm": 250,
-      "measured_thickness_mm": 232.5,
-      "total_length_mm": 11887.1,
-      "solid_length_mm": 7926.9,
-      "openings_length_mm": 3960.3,
+      "measured_thickness_mm": 231.6,
+      "total_length_mm": 5965.8,
+      "solid_length_mm": 3477.9,
+      "openings_length_mm": 2487.9,
       "color_hex": "#1B8A3D",
       "bbox_px": [
         1352,
-        480,
-        3225,
-        517
+        479,
+        2292,
+        516
       ],
       "grid_line": "1",
       "hosted_openings": [
@@ -52,25 +52,41 @@
     {
       "wall_id": "WL-002",
       "orientation": "H",
+      "thickness_mm": 250,
+      "measured_thickness_mm": 233.0,
+      "total_length_mm": 4448.9,
+      "solid_length_mm": 4448.9,
+      "openings_length_mm": 0.0,
+      "color_hex": "#1B8A3D",
+      "bbox_px": [
+        2524,
+        481,
+        3225,
+        517
+      ],
+      "grid_line": "1",
+      "hosted_openings": []
+    },
+    {
+      "wall_id": "WL-003",
+      "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 126.9,
-      "total_length_mm": 1880.2,
+      "total_length_mm": 412.5,
       "solid_length_mm": 412.5,
-      "openings_length_mm": 1467.6,
+      "openings_length_mm": 0.0,
       "color_hex": "#E53935",
       "bbox_px": [
-        2293,
+        2524,
         578,
         2589,
         598
       ],
       "grid_line": "",
-      "hosted_openings": [
-        "D3"
-      ]
+      "hosted_openings": []
     },
     {
-      "wall_id": "WL-003",
+      "wall_id": "WL-004",
       "orientation": "H",
       "thickness_mm": 250,
       "measured_thickness_mm": 247.5,
@@ -88,49 +104,47 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-004",
+      "wall_id": "WL-005",
       "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 107.9,
-      "total_length_mm": 5726.2,
+      "total_length_mm": 3636.6,
       "solid_length_mm": 2925.8,
-      "openings_length_mm": 2800.4,
+      "openings_length_mm": 710.8,
       "color_hex": "#E53935",
       "bbox_px": [
-        2293,
+        2622,
         778,
         3195,
         795
       ],
       "grid_line": "",
       "hosted_openings": [
-        "D6",
-        "D7"
-      ]
-    },
-    {
-      "wall_id": "WL-005",
-      "orientation": "H",
-      "thickness_mm": 125,
-      "measured_thickness_mm": 133.3,
-      "total_length_mm": 3411.8,
-      "solid_length_mm": 634.7,
-      "openings_length_mm": 2777.1,
-      "color_hex": "#E53935",
-      "bbox_px": [
-        2044,
-        822,
-        2582,
-        842
-      ],
-      "grid_line": "",
-      "hosted_openings": [
-        "D8",
-        "W4"
+        "D3"
       ]
     },
     {
       "wall_id": "WL-006",
+      "orientation": "H",
+      "thickness_mm": 125,
+      "measured_thickness_mm": 133.3,
+      "total_length_mm": 1380.4,
+      "solid_length_mm": 634.7,
+      "openings_length_mm": 745.7,
+      "color_hex": "#E53935",
+      "bbox_px": [
+        2044,
+        822,
+        2262,
+        842
+      ],
+      "grid_line": "",
+      "hosted_openings": [
+        "D4"
+      ]
+    },
+    {
+      "wall_id": "WL-007",
       "orientation": "H",
       "thickness_mm": 250,
       "measured_thickness_mm": 263.4,
@@ -146,11 +160,11 @@
       ],
       "grid_line": "3",
       "hosted_openings": [
-        "W7"
+        "W6"
       ]
     },
     {
-      "wall_id": "WL-007",
+      "wall_id": "WL-008",
       "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 111.1,
@@ -168,7 +182,7 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-008",
+      "wall_id": "WL-009",
       "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 111.1,
@@ -186,7 +200,7 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-009",
+      "wall_id": "WL-010",
       "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 104.7,
@@ -202,11 +216,11 @@
       ],
       "grid_line": "5",
       "hosted_openings": [
-        "D12"
+        "D7"
       ]
     },
     {
-      "wall_id": "WL-010",
+      "wall_id": "WL-011",
       "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 123.8,
@@ -224,7 +238,7 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-011",
+      "wall_id": "WL-012",
       "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 126.9,
@@ -242,7 +256,7 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-012",
+      "wall_id": "WL-013",
       "orientation": "H",
       "thickness_mm": 125,
       "measured_thickness_mm": 117.1,
@@ -260,30 +274,47 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-013",
+      "wall_id": "WL-014",
       "orientation": "H",
       "thickness_mm": 250,
-      "measured_thickness_mm": 242.7,
-      "total_length_mm": 13296.0,
-      "solid_length_mm": 4886.9,
-      "openings_length_mm": 8409.2,
+      "measured_thickness_mm": 234.8,
+      "total_length_mm": 1650.1,
+      "solid_length_mm": 1650.1,
+      "openings_length_mm": 0.0,
       "color_hex": "#1B8A3D",
       "bbox_px": [
         1130,
-        2626,
+        2624,
+        1390,
+        2661
+      ],
+      "grid_line": "6",
+      "hosted_openings": []
+    },
+    {
+      "wall_id": "WL-015",
+      "orientation": "H",
+      "thickness_mm": 250,
+      "measured_thickness_mm": 247.4,
+      "total_length_mm": 8161.7,
+      "solid_length_mm": 3236.7,
+      "openings_length_mm": 4924.9,
+      "color_hex": "#1B8A3D",
+      "bbox_px": [
+        1939,
+        2627,
         3225,
-        2664
+        2666
       ],
       "grid_line": "6",
       "hosted_openings": [
-        "D18",
+        "W14",
         "W15",
-        "W16",
-        "W17"
+        "W16"
       ]
     },
     {
-      "wall_id": "WL-014",
+      "wall_id": "WL-016",
       "orientation": "H",
       "thickness_mm": 250,
       "measured_thickness_mm": 238.0,
@@ -301,7 +332,7 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-015",
+      "wall_id": "WL-017",
       "orientation": "H",
       "thickness_mm": 250,
       "measured_thickness_mm": 234.8,
@@ -317,11 +348,11 @@
       ],
       "grid_line": "7",
       "hosted_openings": [
-        "W19"
+        "W18"
       ]
     },
     {
-      "wall_id": "WL-016",
+      "wall_id": "WL-018",
       "orientation": "V",
       "thickness_mm": 250,
       "measured_thickness_mm": 231.6,
@@ -337,36 +368,35 @@
       ],
       "grid_line": "",
       "hosted_openings": [
-        "W18"
+        "W17"
       ]
     },
     {
-      "wall_id": "WL-017",
+      "wall_id": "WL-019",
       "orientation": "V",
       "thickness_mm": 250,
       "measured_thickness_mm": 239.7,
-      "total_length_mm": 17979.8,
-      "solid_length_mm": 8777.3,
-      "openings_length_mm": 9202.5,
+      "total_length_mm": 16469.3,
+      "solid_length_mm": 8536.1,
+      "openings_length_mm": 7933.2,
       "color_hex": "#1B8A3D",
       "bbox_px": [
         1350,
-        480,
+        718,
         1388,
         3313
       ],
       "grid_line": "A",
       "hosted_openings": [
-        "D2",
-        "D19",
-        "W5",
-        "W8",
-        "W11",
-        "W14"
+        "D12",
+        "W4",
+        "W7",
+        "W10",
+        "W13"
       ]
     },
     {
-      "wall_id": "WL-018",
+      "wall_id": "WL-020",
       "orientation": "V",
       "thickness_mm": 125,
       "measured_thickness_mm": 111.1,
@@ -384,17 +414,17 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-019",
+      "wall_id": "WL-021",
       "orientation": "V",
       "thickness_mm": 250,
       "measured_thickness_mm": 238.0,
-      "total_length_mm": 8333.0,
-      "solid_length_mm": 3884.1,
-      "openings_length_mm": 4448.9,
+      "total_length_mm": 4506.1,
+      "solid_length_mm": 3490.6,
+      "openings_length_mm": 1015.4,
       "color_hex": "#1B8A3D",
       "bbox_px": [
         1940,
-        2000,
+        2603,
         1978,
         3313
       ],
@@ -402,27 +432,25 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-020",
+      "wall_id": "WL-022",
       "orientation": "V",
       "thickness_mm": 125,
       "measured_thickness_mm": 126.9,
-      "total_length_mm": 3117.7,
+      "total_length_mm": 2119.8,
       "solid_length_mm": 2119.8,
-      "openings_length_mm": 998.0,
+      "openings_length_mm": 0.0,
       "color_hex": "#E53935",
       "bbox_px": [
         2024,
         514,
         2044,
-        1005
+        848
       ],
       "grid_line": "",
-      "hosted_openings": [
-        "D9"
-      ]
+      "hosted_openings": []
     },
     {
-      "wall_id": "WL-021",
+      "wall_id": "WL-023",
       "orientation": "V",
       "thickness_mm": 250,
       "measured_thickness_mm": 238.0,
@@ -440,27 +468,25 @@
       "hosted_openings": []
     },
     {
-      "wall_id": "WL-022",
+      "wall_id": "WL-024",
       "orientation": "V",
       "thickness_mm": 75,
       "measured_thickness_mm": 76.2,
-      "total_length_mm": 1675.5,
+      "total_length_mm": 437.9,
       "solid_length_mm": 437.9,
-      "openings_length_mm": 1237.6,
+      "openings_length_mm": 0.0,
       "color_hex": "#FB8C00",
       "bbox_px": [
         2524,
         514,
         2536,
-        778
+        583
       ],
       "grid_line": "",
-      "hosted_openings": [
-        "D4"
-      ]
+      "hosted_openings": []
     },
     {
-      "wall_id": "WL-023",
+      "wall_id": "WL-025",
       "orientation": "V",
       "thickness_mm": 125,
       "measured_thickness_mm": 107.9,
@@ -476,23 +502,23 @@
       ],
       "grid_line": "F",
       "hosted_openings": [
-        "D17"
+        "D11"
       ]
     },
     {
-      "wall_id": "WL-024",
+      "wall_id": "WL-026",
       "orientation": "V",
       "thickness_mm": 250,
       "measured_thickness_mm": 233.9,
-      "total_length_mm": 6416.4,
-      "solid_length_mm": 3014.6,
-      "openings_length_mm": 3401.8,
+      "total_length_mm": 3566.8,
+      "solid_length_mm": 2621.1,
+      "openings_length_mm": 945.6,
       "color_hex": "#1B8A3D",
       "bbox_px": [
         2582,
         480,
         2619,
-        1491
+        1042
       ],
       "grid_line": "G",
       "hosted_openings": [
@@ -500,30 +526,29 @@
       ]
     },
     {
-      "wall_id": "WL-025",
+      "wall_id": "WL-027",
       "orientation": "V",
       "thickness_mm": 125,
       "measured_thickness_mm": 104.7,
-      "total_length_mm": 13860.9,
-      "solid_length_mm": 5400.9,
-      "openings_length_mm": 8460.0,
+      "total_length_mm": 8071.7,
+      "solid_length_mm": 4620.3,
+      "openings_length_mm": 3451.4,
       "color_hex": "#E53935",
       "bbox_px": [
         2602,
-        480,
+        1004,
         2619,
-        2664
+        2276
       ],
       "grid_line": "G",
       "hosted_openings": [
-        "D10",
-        "D11",
-        "D14",
-        "D15"
+        "D5",
+        "D6",
+        "D9"
       ]
     },
     {
-      "wall_id": "WL-026",
+      "wall_id": "WL-028",
       "orientation": "V",
       "thickness_mm": 125,
       "measured_thickness_mm": 111.1,
@@ -539,11 +564,11 @@
       ],
       "grid_line": "",
       "hosted_openings": [
-        "D13"
+        "D8"
       ]
     },
     {
-      "wall_id": "WL-027",
+      "wall_id": "WL-029",
       "orientation": "V",
       "thickness_mm": 125,
       "measured_thickness_mm": 111.1,
@@ -559,11 +584,11 @@
       ],
       "grid_line": "",
       "hosted_openings": [
-        "D5"
+        "D2"
       ]
     },
     {
-      "wall_id": "WL-028",
+      "wall_id": "WL-030",
       "orientation": "V",
       "thickness_mm": 250,
       "measured_thickness_mm": 238.2,
@@ -579,16 +604,16 @@
       ],
       "grid_line": "H",
       "hosted_openings": [
-        "D16",
-        "W6",
+        "D10",
+        "W5",
+        "W8",
         "W9",
-        "W10",
-        "W12",
-        "W13"
+        "W11",
+        "W12"
       ]
     },
     {
-      "wall_id": "WL-029",
+      "wall_id": "WL-031",
       "orientation": "V",
       "thickness_mm": 300,
       "measured_thickness_mm": 282.4,
@@ -612,11 +637,12 @@
       "category": "numbered",
       "orientation": "H",
       "coord_px": 499.0,
-      "wall_segment_count": 1,
+      "wall_segment_count": 2,
       "wall_ids": [
-        "WL-001"
+        "WL-001",
+        "WL-002"
       ],
-      "total_wall_length_mm": 11887.1
+      "total_wall_length_mm": 10414.7
     },
     {
       "grid_id": "2",
@@ -634,7 +660,7 @@
       "coord_px": 1022.0,
       "wall_segment_count": 1,
       "wall_ids": [
-        "WL-006"
+        "WL-007"
       ],
       "total_wall_length_mm": 8041.1
     },
@@ -645,8 +671,8 @@
       "coord_px": 1459.0,
       "wall_segment_count": 2,
       "wall_ids": [
-        "WL-007",
-        "WL-008"
+        "WL-008",
+        "WL-009"
       ],
       "total_wall_length_mm": 8053.8
     },
@@ -657,7 +683,7 @@
       "coord_px": 2030.0,
       "wall_segment_count": 1,
       "wall_ids": [
-        "WL-009"
+        "WL-010"
       ],
       "total_wall_length_mm": 11887.1
     },
@@ -666,11 +692,12 @@
       "category": "numbered",
       "orientation": "H",
       "coord_px": 2633.0,
-      "wall_segment_count": 1,
+      "wall_segment_count": 2,
       "wall_ids": [
-        "WL-013"
+        "WL-014",
+        "WL-015"
       ],
-      "total_wall_length_mm": 13296.0
+      "total_wall_length_mm": 9811.8
     },
     {
       "grid_id": "7",
@@ -679,7 +706,7 @@
       "coord_px": 3282.0,
       "wall_segment_count": 1,
       "wall_ids": [
-        "WL-015"
+        "WL-017"
       ],
       "total_wall_length_mm": 3966.6
     },
@@ -690,9 +717,9 @@
       "coord_px": 1371.0,
       "wall_segment_count": 1,
       "wall_ids": [
-        "WL-017"
+        "WL-019"
       ],
-      "total_wall_length_mm": 17979.8
+      "total_wall_length_mm": 16469.3
     },
     {
       "grid_id": "B",
@@ -719,8 +746,8 @@
       "coord_px": 1957.0,
       "wall_segment_count": 2,
       "wall_ids": [
-        "WL-018",
-        "WL-019"
+        "WL-020",
+        "WL-021"
       ],
       "total_wall_length_mm": 11956.9
     },
@@ -731,7 +758,7 @@
       "coord_px": 2261.0,
       "wall_segment_count": 1,
       "wall_ids": [
-        "WL-021"
+        "WL-023"
       ],
       "total_wall_length_mm": 3376.4
     },
@@ -742,7 +769,7 @@
       "coord_px": 2587.0,
       "wall_segment_count": 1,
       "wall_ids": [
-        "WL-023"
+        "WL-025"
       ],
       "total_wall_length_mm": 4214.1
     },
@@ -753,10 +780,10 @@
       "coord_px": 2599.0,
       "wall_segment_count": 2,
       "wall_ids": [
-        "WL-024",
-        "WL-025"
+        "WL-026",
+        "WL-027"
       ],
-      "total_wall_length_mm": 13860.9
+      "total_wall_length_mm": 11397.3
     },
     {
       "grid_id": "H",
@@ -765,8 +792,8 @@
       "coord_px": 3206.0,
       "wall_segment_count": 2,
       "wall_ids": [
-        "WL-028",
-        "WL-029"
+        "WL-030",
+        "WL-031"
       ],
       "total_wall_length_mm": 13860.9
     }
@@ -775,104 +802,32 @@
     {
       "opening_id": "D1",
       "type": "Door",
-      "subtype_tag": "",
+      "subtype_tag": "D2",
       "host_wall_id": "WL-001",
       "wall_thickness_mm": 250,
-      "opening_width_mm": 900,
-      "raw_width_mm": 885.5,
+      "opening_width_mm": 1800,
+      "raw_width_mm": 1799.3,
       "orientation": "H",
       "jamb_p1_px": [
-        2439.2,
-        498.4
+        1389.0,
+        497.5
       ],
       "jamb_p2_px": [
-        2578.7,
-        498.4
+        1672.5,
+        497.5
       ],
       "bbox_px": [
-        2439,
+        1397,
         474,
-        2581,
-        522
+        1671,
+        520
       ]
     },
     {
       "opening_id": "D2",
       "type": "Door",
-      "subtype_tag": "D2",
-      "host_wall_id": "WL-017",
-      "wall_thickness_mm": 250,
-      "opening_width_mm": 1250,
-      "raw_width_mm": 1253.4,
-      "orientation": "V",
-      "jamb_p1_px": [
-        1368.8,
-        520.5
-      ],
-      "jamb_p2_px": [
-        1368.8,
-        718.0
-      ],
-      "bbox_px": [
-        1344,
-        518,
-        1394,
-        718
-      ]
-    },
-    {
-      "opening_id": "D3",
-      "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-002",
-      "wall_thickness_mm": 125,
-      "opening_width_mm": 1450,
-      "raw_width_mm": 1449.3,
-      "orientation": "H",
-      "jamb_p1_px": [
-        2294.1,
-        587.5
-      ],
-      "jamb_p2_px": [
-        2522.5,
-        587.5
-      ],
-      "bbox_px": [
-        2295,
-        572,
-        2524,
-        604
-      ]
-    },
-    {
-      "opening_id": "D4",
-      "type": "Door",
-      "subtype_tag": "",
-      "host_wall_id": "WL-022",
-      "wall_thickness_mm": 75,
-      "opening_width_mm": 1150,
-      "raw_width_mm": 1158.2,
-      "orientation": "V",
-      "jamb_p1_px": [
-        2530.5,
-        595.5
-      ],
-      "jamb_p2_px": [
-        2530.5,
-        778.0
-      ],
-      "bbox_px": [
-        2518,
-        601,
-        2542,
-        778
-      ]
-    },
-    {
-      "opening_id": "D5",
-      "type": "Door",
-      "subtype_tag": "",
-      "host_wall_id": "WL-027",
+      "host_wall_id": "WL-029",
       "wall_thickness_mm": 125,
       "opening_width_mm": 750,
       "raw_width_mm": 748.9,
@@ -893,34 +848,10 @@
       ]
     },
     {
-      "opening_id": "D6",
+      "opening_id": "D3",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-004",
-      "wall_thickness_mm": 125,
-      "opening_width_mm": 750,
-      "raw_width_mm": 750.0,
-      "orientation": "H",
-      "jamb_p1_px": [
-        2503.8,
-        786.5
-      ],
-      "jamb_p2_px": [
-        2622.0,
-        786.5
-      ],
-      "bbox_px": [
-        2504,
-        772,
-        2622,
-        800
-      ]
-    },
-    {
-      "opening_id": "D7",
-      "type": "Door",
-      "subtype_tag": "",
-      "host_wall_id": "WL-004",
+      "host_wall_id": "WL-005",
       "wall_thickness_mm": 125,
       "opening_width_mm": 750,
       "raw_width_mm": 758.4,
@@ -941,10 +872,10 @@
       ]
     },
     {
-      "opening_id": "D8",
+      "opening_id": "D4",
       "type": "Door",
       "subtype_tag": "D5",
-      "host_wall_id": "WL-005",
+      "host_wall_id": "WL-006",
       "wall_thickness_mm": 125,
       "opening_width_mm": 750,
       "raw_width_mm": 755.2,
@@ -965,34 +896,10 @@
       ]
     },
     {
-      "opening_id": "D9",
+      "opening_id": "D5",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-020",
-      "wall_thickness_mm": 125,
-      "opening_width_mm": 1050,
-      "raw_width_mm": 1040.8,
-      "orientation": "V",
-      "jamb_p1_px": [
-        2034.5,
-        841.5
-      ],
-      "jamb_p2_px": [
-        2034.5,
-        1005.5
-      ],
-      "bbox_px": [
-        2018,
-        848,
-        2050,
-        1005
-      ]
-    },
-    {
-      "opening_id": "D10",
-      "type": "Door",
-      "subtype_tag": "",
-      "host_wall_id": "WL-025",
+      "host_wall_id": "WL-027",
       "wall_thickness_mm": 125,
       "opening_width_mm": 1050,
       "raw_width_mm": 1037.7,
@@ -1013,10 +920,10 @@
       ]
     },
     {
-      "opening_id": "D11",
+      "opening_id": "D6",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-025",
+      "host_wall_id": "WL-027",
       "wall_thickness_mm": 125,
       "opening_width_mm": 1050,
       "raw_width_mm": 1037.7,
@@ -1037,10 +944,10 @@
       ]
     },
     {
-      "opening_id": "D12",
+      "opening_id": "D7",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-009",
+      "host_wall_id": "WL-010",
       "wall_thickness_mm": 125,
       "opening_width_mm": 750,
       "raw_width_mm": 748.9,
@@ -1061,10 +968,10 @@
       ]
     },
     {
-      "opening_id": "D13",
+      "opening_id": "D8",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-026",
+      "host_wall_id": "WL-028",
       "wall_thickness_mm": 125,
       "opening_width_mm": 750,
       "raw_width_mm": 748.9,
@@ -1085,10 +992,10 @@
       ]
     },
     {
-      "opening_id": "D14",
+      "opening_id": "D9",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-025",
+      "host_wall_id": "WL-027",
       "wall_thickness_mm": 125,
       "opening_width_mm": 1350,
       "raw_width_mm": 1326.4,
@@ -1105,38 +1012,14 @@
         2596,
         2062,
         2624,
-        2277
+        2276
       ]
     },
     {
-      "opening_id": "D15",
+      "opening_id": "D10",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-025",
-      "wall_thickness_mm": 125,
-      "opening_width_mm": 1050,
-      "raw_width_mm": 1028.9,
-      "orientation": "V",
-      "jamb_p1_px": [
-        2610.5,
-        2292.5
-      ],
-      "jamb_p2_px": [
-        2610.5,
-        2454.6
-      ],
-      "bbox_px": [
-        2596,
-        2297,
-        2624,
-        2462
-      ]
-    },
-    {
-      "opening_id": "D16",
-      "type": "Door",
-      "subtype_tag": "",
-      "host_wall_id": "WL-028",
+      "host_wall_id": "WL-030",
       "wall_thickness_mm": 250,
       "opening_width_mm": 900,
       "raw_width_mm": 894.9,
@@ -1157,10 +1040,10 @@
       ]
     },
     {
-      "opening_id": "D17",
+      "opening_id": "D11",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-023",
+      "host_wall_id": "WL-025",
       "wall_thickness_mm": 125,
       "opening_width_mm": 750,
       "raw_width_mm": 750.9,
@@ -1181,34 +1064,10 @@
       ]
     },
     {
-      "opening_id": "D18",
-      "type": "Door",
-      "subtype_tag": "D3",
-      "host_wall_id": "WL-013",
-      "wall_thickness_mm": 250,
-      "opening_width_mm": 1000,
-      "raw_width_mm": 999.2,
-      "orientation": "H",
-      "jamb_p1_px": [
-        1773.6,
-        2645.2
-      ],
-      "jamb_p2_px": [
-        1931.0,
-        2645.2
-      ],
-      "bbox_px": [
-        1774,
-        2620,
-        1939,
-        2670
-      ]
-    },
-    {
-      "opening_id": "D19",
+      "opening_id": "D12",
       "type": "Door",
       "subtype_tag": "",
-      "host_wall_id": "WL-017",
+      "host_wall_id": "WL-019",
       "wall_thickness_mm": 250,
       "opening_width_mm": 750,
       "raw_width_mm": 748.9,
@@ -1239,11 +1098,11 @@
       "orientation": "H",
       "jamb_p1_px": [
         1672.5,
-        498.4
+        497.5
       ],
       "jamb_p2_px": [
         1908.5,
-        498.4
+        497.5
       ],
       "bbox_px": [
         1677,
@@ -1263,11 +1122,11 @@
       "orientation": "H",
       "jamb_p1_px": [
         2101.5,
-        498.4
+        497.5
       ],
       "jamb_p2_px": [
         2196.5,
-        498.4
+        497.5
       ],
       "bbox_px": [
         2107,
@@ -1280,7 +1139,7 @@
       "opening_id": "W3",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-024",
+      "host_wall_id": "WL-026",
       "wall_thickness_mm": 250,
       "opening_width_mm": 600,
       "raw_width_mm": 602.9,
@@ -1303,32 +1162,8 @@
     {
       "opening_id": "W4",
       "type": "Window",
-      "subtype_tag": "W3",
-      "host_wall_id": "WL-005",
-      "wall_thickness_mm": 125,
-      "opening_width_mm": 1500,
-      "raw_width_mm": 1500.0,
-      "orientation": "H",
-      "jamb_p1_px": [
-        2262.0,
-        832.0
-      ],
-      "jamb_p2_px": [
-        2498.3,
-        832.0
-      ],
-      "bbox_px": [
-        2262,
-        816,
-        2498,
-        848
-      ]
-    },
-    {
-      "opening_id": "W5",
-      "type": "Window",
       "subtype_tag": "KW",
-      "host_wall_id": "WL-017",
+      "host_wall_id": "WL-019",
       "wall_thickness_mm": 250,
       "opening_width_mm": 900,
       "raw_width_mm": 901.2,
@@ -1349,10 +1184,10 @@
       ]
     },
     {
-      "opening_id": "W6",
+      "opening_id": "W5",
       "type": "Window",
       "subtype_tag": "W4",
-      "host_wall_id": "WL-028",
+      "host_wall_id": "WL-030",
       "wall_thickness_mm": 250,
       "opening_width_mm": 900,
       "raw_width_mm": 901.2,
@@ -1373,10 +1208,10 @@
       ]
     },
     {
-      "opening_id": "W7",
+      "opening_id": "W6",
       "type": "Window",
-      "subtype_tag": "",
-      "host_wall_id": "WL-006",
+      "subtype_tag": "W3",
+      "host_wall_id": "WL-007",
       "wall_thickness_mm": 250,
       "opening_width_mm": 1500,
       "raw_width_mm": 1497.8,
@@ -1397,10 +1232,10 @@
       ]
     },
     {
-      "opening_id": "W8",
+      "opening_id": "W7",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-017",
+      "host_wall_id": "WL-019",
       "wall_thickness_mm": 250,
       "opening_width_mm": 1800,
       "raw_width_mm": 1796.1,
@@ -1421,10 +1256,10 @@
       ]
     },
     {
-      "opening_id": "W9",
+      "opening_id": "W8",
       "type": "Window",
       "subtype_tag": "W4",
-      "host_wall_id": "WL-028",
+      "host_wall_id": "WL-030",
       "wall_thickness_mm": 250,
       "opening_width_mm": 900,
       "raw_width_mm": 901.2,
@@ -1445,10 +1280,10 @@
       ]
     },
     {
-      "opening_id": "W10",
+      "opening_id": "W9",
       "type": "Window",
       "subtype_tag": "W5",
-      "host_wall_id": "WL-028",
+      "host_wall_id": "WL-030",
       "wall_thickness_mm": 250,
       "opening_width_mm": 600,
       "raw_width_mm": 596.6,
@@ -1469,10 +1304,10 @@
       ]
     },
     {
-      "opening_id": "W11",
+      "opening_id": "W10",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-017",
+      "host_wall_id": "WL-019",
       "wall_thickness_mm": 250,
       "opening_width_mm": 1500,
       "raw_width_mm": 1504.1,
@@ -1493,10 +1328,10 @@
       ]
     },
     {
-      "opening_id": "W12",
+      "opening_id": "W11",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-028",
+      "host_wall_id": "WL-030",
       "wall_thickness_mm": 250,
       "opening_width_mm": 600,
       "raw_width_mm": 602.9,
@@ -1517,10 +1352,10 @@
       ]
     },
     {
-      "opening_id": "W13",
+      "opening_id": "W12",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-028",
+      "host_wall_id": "WL-030",
       "wall_thickness_mm": 250,
       "opening_width_mm": 600,
       "raw_width_mm": 602.9,
@@ -1541,10 +1376,10 @@
       ]
     },
     {
-      "opening_id": "W14",
+      "opening_id": "W13",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-017",
+      "host_wall_id": "WL-019",
       "wall_thickness_mm": 250,
       "opening_width_mm": 2100,
       "raw_width_mm": 2094.4,
@@ -1565,82 +1400,82 @@
       ]
     },
     {
-      "opening_id": "W15",
+      "opening_id": "W14",
       "type": "Window",
       "subtype_tag": "W3",
-      "host_wall_id": "WL-013",
+      "host_wall_id": "WL-015",
       "wall_thickness_mm": 250,
       "opening_width_mm": 1500,
       "raw_width_mm": 1485.1,
       "orientation": "H",
       "jamb_p1_px": [
         2053.5,
-        2645.2
+        2646.9
       ],
       "jamb_p2_px": [
         2287.5,
-        2645.2
+        2646.9
       ],
       "bbox_px": [
         2052,
-        2622,
+        2624,
         2292,
-        2668
+        2670
       ]
     },
     {
-      "opening_id": "W16",
+      "opening_id": "W15",
       "type": "Window",
       "subtype_tag": "V1",
-      "host_wall_id": "WL-013",
+      "host_wall_id": "WL-015",
       "wall_thickness_mm": 250,
       "opening_width_mm": 600,
       "raw_width_mm": 602.9,
       "orientation": "H",
       "jamb_p1_px": [
         2675.5,
-        2645.2
+        2646.9
       ],
       "jamb_p2_px": [
         2770.5,
-        2645.2
+        2646.9
       ],
       "bbox_px": [
         2681,
-        2622,
+        2624,
         2770,
-        2668
+        2670
       ]
     },
     {
-      "opening_id": "W17",
+      "opening_id": "W16",
       "type": "Window",
       "subtype_tag": "W3",
-      "host_wall_id": "WL-013",
+      "host_wall_id": "WL-015",
       "wall_thickness_mm": 250,
       "opening_width_mm": 1500,
       "raw_width_mm": 1485.1,
       "orientation": "H",
       "jamb_p1_px": [
         2911.5,
-        2645.2
+        2646.9
       ],
       "jamb_p2_px": [
         3145.5,
-        2645.2
+        2646.9
       ],
       "bbox_px": [
         2910,
-        2622,
+        2624,
         3150,
-        2668
+        2670
       ]
     },
     {
-      "opening_id": "W18",
+      "opening_id": "W17",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-016",
+      "host_wall_id": "WL-018",
       "wall_thickness_mm": 250,
       "opening_width_mm": 600,
       "raw_width_mm": 596.6,
@@ -1661,10 +1496,10 @@
       ]
     },
     {
-      "opening_id": "W19",
+      "opening_id": "W18",
       "type": "Window",
       "subtype_tag": "",
-      "host_wall_id": "WL-015",
+      "host_wall_id": "WL-017",
       "wall_thickness_mm": 250,
       "opening_width_mm": 2100,
       "raw_width_mm": 2100.7,

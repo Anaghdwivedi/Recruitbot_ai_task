@@ -251,18 +251,40 @@ def extract_structural_pixel_maps(
     # 5. Door, Window & Grid Candidate Stroke Masks (Fusing Classical Colour/Contrast + DL)
     if is_colour_cad:
         door_cand = ochre_strokes.copy()
-        # Also include dark/black swing lines where DL predicts Door
         if dl_pred is not None:
-            door_cand = np.logical_or(door_cand, (dl_pred.door_prob > 0.38) & (gray < 210)).astype(np.uint8)
+            # Exclude red walls, grey columns, blue glazing/section lines & cyan grids
+            # so DL door probability spillover never paints corridor walls into door_stroke_mask
+            non_struct_ink = (
+                (gray < 205)
+                & (wall_edges == 0)
+                & (wall_mask == 0)
+                & (column_mask == 0)
+                & (blue_strokes == 0)
+                & (cyan_grid_or_frame == 0)
+            )
+            door_cand = np.logical_or(
+                door_cand, (dl_pred.door_prob > 0.42) & non_struct_ink
+            ).astype(np.uint8)
 
-        # Windows: blue glazing lines + black/dark glazing lines inside wall jamb gaps
-        dark_thin = ((gray < 120) & (red_strokes == 0) & (cyan_grid_or_frame == 0)).astype(np.uint8)
-        win_cand = blue_strokes.copy()
-        if dl_pred is not None:
-            win_cand = np.logical_or(win_cand, (dl_pred.window_prob > 0.35) & (gray < 215)).astype(np.uint8)
-        # Also include dark glazing lines sandwiched tightly between wall segments
+        # Serra Morphological Reconstruction for Blue Glazing:
+        # Rejects single-pixel crossing section lines (A-A' / X-X') while keeping exact un-eroded
+        # multi-line blue window glazing strokes (prevents DL window hallucinations in open corridors!)
+        seed_bh = cv2.morphologyEx(blue_strokes * 255, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (11, 1)))
+        seed_bv = cv2.morphologyEx(blue_strokes * 255, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 11)))
+        rec_bh = (cv2.dilate(seed_bh, cv2.getStructuringElement(cv2.MORPH_RECT, (15, 3))) > 0) & (blue_strokes > 0)
+        rec_bv = (cv2.dilate(seed_bv, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 15))) > 0) & (blue_strokes > 0)
+        win_cand = (rec_bh | rec_bv).astype(np.uint8)
+
+        # Also include dark/monochrome glazing lines strictly within wall jamb dilation (wall_dil),
+        # preserving 100% of dark-stroked exterior windows/ventilators while staying 0 in open corridors
         wall_dil = cv2.dilate(wall_mask, cv2.getStructuringElement(cv2.MORPH_RECT, (25, 25)))
+        dark_thin = ((gray < 120) & (red_strokes == 0) & (cyan_grid_or_frame == 0)).astype(np.uint8)
         win_cand = np.logical_or(win_cand, dark_thin & wall_dil & (1 - column_mask)).astype(np.uint8)
+        if dl_pred is not None:
+            win_cand = np.logical_or(
+                win_cand,
+                (dl_pred.window_prob > 0.35) & (gray < 215) & (wall_dil > 0) & (column_mask == 0),
+            ).astype(np.uint8)
     else:
         dark_ink = ((gray < 190) & (wall_mask == 0) & (column_mask == 0)).astype(np.uint8)
         if dl_pred is not None:

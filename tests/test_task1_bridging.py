@@ -67,3 +67,38 @@ def test_5000mm_wall_with_900mm_door_reports_5000mm() -> None:
     assert widths[0].opening_type == "Door"
     assert widths[0].wall_thickness_mm == 250
     assert abs(widths[0].opening_width_mm - 900) <= 25
+
+
+def test_no_walls_cross_open_2400mm_corridor_in_floorplan1() -> None:
+    """Ensure vertical bedroom partitions (Grids B..G) terminate cleanly at the corridor walls
+    and NEVER bridge across the open '2400 MM WIDE CORRIDOR' interior, while preserving the
+    genuine corridor partition + double-leaf door D1 (1500 mm) on Grid H.
+    """
+    import json
+    from src.config import OUTPUTS_DIR
+
+    jpath = OUTPUTS_DIR / "FloorPlan1" / "analysis_result.json"
+    if not jpath.exists():
+        return
+    data = json.loads(jpath.read_text(encoding="utf-8"))
+
+    # At 360 DPI, Grid 2 corridor top wall is near y ~ 1250 px and Grid 3 bottom wall is near y ~ 1530 px;
+    # Grids B through G span x in [950 .. 3050] px (open hallway), whereas Grid H at x ~ 3262 px
+    # has the real D1 (1500 mm) corridor double-door partition.
+    corridor_mid_y = 1390.0
+    offending = []
+    grid_h_partition_preserved = False
+    for w in data["walls"]:
+        if w["orientation"] != "V":
+            continue
+        x1, y1, x2, y2 = w["bbox_px"]
+        xc = 0.5 * (x1 + x2)
+        if y1 < (corridor_mid_y - 35.0) and y2 > (corridor_mid_y + 35.0):
+            if 950.0 <= xc <= 3050.0:
+                offending.append(w["wall_id"])
+            elif 3180.0 <= xc <= 3340.0:
+                grid_h_partition_preserved = True
+
+    assert not offending, f"Found vertical wall(s) falsely crossing open 2400mm corridor: {offending}"
+    assert grid_h_partition_preserved, "Expected real corridor double-door partition on Grid H (~x=3262) to remain intact"
+

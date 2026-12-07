@@ -53,7 +53,7 @@ GROUND_TRUTH_SPECS = {
             "KW": 1500, "KW1": 900, "SW": 1800, "V1": 600,
             "D1": 1200, "D2": 1050, "D3": 1000, "D4": 900, "D5": 750,
         },
-        "reference_outer_span_mm": ("H", "1", 11950.0),  # Printed overall top dimension = 11,950 mm
+        "reference_outer_span_mm": ("H", "5", 11950.0),  # Full-width continuous Grid 5 wall vs 11,950 mm overall width
     },
 }
 

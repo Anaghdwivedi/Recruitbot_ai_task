@@ -12,6 +12,7 @@ Implements all mandatory Task 1 requirements strictly from raster pixels:
 """
 
 from dataclasses import dataclass, field
+import math
 import re
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -317,6 +318,185 @@ def _extract_directional_primitives(
     return primitives, col_boxes
 
 
+def _check_single_hinge_leaf_and_arc(
+    door_mask: np.ndarray,
+    orient: str,
+    wall_face: float,
+    side_sign: float,
+    j0: float,
+    j1: float,
+    R: float,
+    hinge_at_start: bool,
+    min_leaf_cov: float = 0.40,
+    min_arc_cov: float = 0.36,
+) -> bool:
+    """Check one hinged leaf at j0 (or j1) + its quarter-circle swing arc of radius R."""
+    h, w = door_mask.shape[:2]
+    hs = j0 if hinge_at_start else j1
+    # Shift leaf probe 2 px inward toward the opening so an outer perpendicular wall face
+    # at <= j0 or >= j1 cannot impersonate a hinged door leaf
+    inward = min(2.5, 0.10 * R)
+    hs_leaf = (j0 + inward) if hinge_at_start else (j1 - inward)
+
+    leaf_hits = 0
+    leaf_samples = 12
+    for frac in np.linspace(0.22, 0.90, leaf_samples):
+        perp_c = wall_face + side_sign * (frac * R)
+        if orient == "H":
+            px, py = int(round(hs_leaf)), int(round(perp_c))
+            x_lo, x_hi = max(0, px - 3), min(w, px + 4)
+            y_lo, y_hi = max(0, py - 1), min(h, py + 2)
+        else:
+            px, py = int(round(perp_c)), int(round(hs_leaf))
+            x_lo, x_hi = max(0, px - 1), min(w, px + 2)
+            y_lo, y_hi = max(0, py - 3), min(h, py + 4)
+        if x_hi > x_lo and y_hi > y_lo and door_mask[y_lo:y_hi, x_lo:x_hi].any():
+            leaf_hits += 1
+    if (leaf_hits / float(leaf_samples)) < min_leaf_cov:
+        return False
+
+    arc_hits = 0
+    arc_samples = 10
+    along_sign = 1.0 if hinge_at_start else -1.0
+    for deg in np.linspace(22.0, 68.0, arc_samples):
+        rad = math.radians(deg)
+        d_along = along_sign * R * math.cos(rad)
+        d_perp = side_sign * R * math.sin(rad)
+        hit = False
+        for dr_scale in (0.94, 1.00, 1.06):
+            s_pt = hs + d_along * dr_scale
+            p_pt = wall_face + d_perp * dr_scale
+            if orient == "H":
+                px, py = int(round(s_pt)), int(round(p_pt))
+            else:
+                px, py = int(round(p_pt)), int(round(s_pt))
+            if 0 <= px < w and 0 <= py < h:
+                if door_mask[max(0, py - 1) : min(h, py + 2), max(0, px - 1) : min(w, px + 2)].any():
+                    hit = True
+                    break
+        if hit:
+            arc_hits += 1
+    return (arc_hits / float(arc_samples)) >= min_arc_cov
+
+
+def _has_on_axis_door_leaf_and_arc(
+    door_mask: np.ndarray,
+    orient: str,
+    axis_px: float,
+    half_thick_px: float,
+    j0: float,
+    j1: float,
+    mm_per_px: float,
+) -> bool:
+    """Deterministic ISO/IS Swing-Arc Guardrail along `orient`:
+    - Single-leaf hinged door (R = 1.0 * span): physical width <= 1380 mm; requires 1 leaf + arc.
+    - Double-leaf hinged door (R = 0.5 * span, e.g. D1 = 1500 mm): physical width 1100..2650 mm;
+      requires BOTH symmetric leaves (at j0 AND j1) + arcs on the same swing side.
+    Prevents doors on horizontal corridor walls from falsely bridging vertical walls across
+    an open 2400 mm corridor!
+    """
+    span = j1 - j0
+    span_mm = span * mm_per_px
+    if span < 12.0 or span_mm < 420.0:
+        return False
+
+    # 1. Single-leaf hinged door (physically <= 1380 mm wide)
+    if span_mm <= 1380.0:
+        R = span
+        for side_sign in (-1.0, 1.0):
+            wall_face = axis_px + side_sign * half_thick_px
+            for hinge_at_start in (True, False):
+                if _check_single_hinge_leaf_and_arc(
+                    door_mask, orient, wall_face, side_sign, j0, j1, R, hinge_at_start,
+                    min_leaf_cov=0.40, min_arc_cov=0.38,
+                ):
+                    return True
+
+    # 2. Symmetric double-leaf hinged door (e.g., D1 = 1500 mm corridor double-door)
+    if 1100.0 <= span_mm <= 2650.0:
+        R = 0.5 * span
+        if R >= 10.0:
+            for side_sign in (-1.0, 1.0):
+                wall_face = axis_px + side_sign * half_thick_px
+                left_ok = _check_single_hinge_leaf_and_arc(
+                    door_mask, orient, wall_face, side_sign, j0, j1, R, True,
+                    min_leaf_cov=0.35, min_arc_cov=0.33,
+                )
+                right_ok = _check_single_hinge_leaf_and_arc(
+                    door_mask, orient, wall_face, side_sign, j0, j1, R, False,
+                    min_leaf_cov=0.35, min_arc_cov=0.33,
+                )
+                if left_ok and right_ok:
+                    return True
+
+    return False
+
+
+def _is_bounded_by_corridor_walls(
+    orient: str,
+    axis_px: float,
+    gap_start: float,
+    gap_end: float,
+    struct_maps: StructuralPixelMaps,
+    mm_per_px: float,
+) -> bool:
+    """Detect if [gap_start, gap_end] spans across an open corridor bounded at BOTH ends
+    by continuous perpendicular corridor walls (covering both interior crossings and
+    U-shaped end-of-corridor column bays such as Grid B / Grid J).
+    """
+    if (gap_end - gap_start) * mm_per_px < 900.0:
+        return False
+    h, w = struct_maps.wall_mask.shape
+    perp_span = max(45, int(round(1500.0 / mm_per_px)))
+    end_band = max(16, int(round(380.0 / mm_per_px)))
+    ax_i = int(round(axis_px))
+
+    if orient == "V":
+        # Check horizontal corridor walls running near y = gap_start AND y = gap_end
+        x0 = max(0, ax_i - perp_span)
+        x1 = min(w, ax_i + perp_span)
+        if x1 - x0 < 24:
+            return False
+        ty0, ty1 = max(0, int(round(gap_start - end_band))), min(h, int(round(gap_start + end_band)))
+        by0, by1 = max(0, int(round(gap_end - end_band))), min(h, int(round(gap_end + end_band)))
+        top_band = struct_maps.h_wall_mask[ty0:ty1, x0:x1]
+        bot_band = struct_maps.h_wall_mask[by0:by1, x0:x1]
+        if top_band.size == 0 or bot_band.size == 0:
+            return False
+        top_1d = top_band.max(axis=0) > 0
+        bot_1d = bot_band.max(axis=0) > 0
+        if float(top_1d.mean()) >= 0.30 and float(bot_1d.mean()) >= 0.30:
+            return True
+        # Check one-sided U-corridor end (both top & bottom corridor walls extending left OR right)
+        mid_rel = max(0, min(len(top_1d), ax_i - x0))
+        if mid_rel >= 18 and float(top_1d[:mid_rel].mean()) >= 0.48 and float(bot_1d[:mid_rel].mean()) >= 0.48:
+            return True
+        if (len(top_1d) - mid_rel) >= 18 and float(top_1d[mid_rel:].mean()) >= 0.48 and float(bot_1d[mid_rel:].mean()) >= 0.48:
+            return True
+        return False
+    else:
+        y0 = max(0, ax_i - perp_span)
+        y1 = min(h, ax_i + perp_span)
+        if y1 - y0 < 24:
+            return False
+        lx0, lx1 = max(0, int(round(gap_start - end_band))), min(w, int(round(gap_start + end_band)))
+        rx0, rx1 = max(0, int(round(gap_end - end_band))), min(w, int(round(gap_end + end_band)))
+        left_band = struct_maps.v_wall_mask[y0:y1, lx0:lx1]
+        right_band = struct_maps.v_wall_mask[y0:y1, rx0:rx1]
+        if left_band.size == 0 or right_band.size == 0:
+            return False
+        left_1d = left_band.max(axis=1) > 0
+        right_1d = right_band.max(axis=1) > 0
+        if float(left_1d.mean()) >= 0.30 and float(right_1d.mean()) >= 0.30:
+            return True
+        mid_rel = max(0, min(len(left_1d), ax_i - y0))
+        if mid_rel >= 18 and float(left_1d[:mid_rel].mean()) >= 0.48 and float(right_1d[:mid_rel].mean()) >= 0.48:
+            return True
+        if (len(left_1d) - mid_rel) >= 18 and float(left_1d[mid_rel:].mean()) >= 0.48 and float(right_1d[mid_rel:].mean()) >= 0.48:
+            return True
+        return False
+
+
 def _check_gap_is_bridgeable(
     orient: str,
     axis_px: float,
@@ -326,6 +506,7 @@ def _check_gap_is_bridgeable(
     struct_maps: StructuralPixelMaps,
     opening_tag_points: List[Tuple[float, float, str]],
     mm_per_px: float,
+    strict_end_extension: bool = False,
 ) -> Optional[str]:
     """Verify whether a collinear gap [gap_start, gap_end] is a column, door, window, or micro-junction."""
     gap_px = gap_end - gap_start
@@ -344,29 +525,36 @@ def _check_gap_is_bridgeable(
     if s1 <= s0:
         return "junction"
 
+    near_door_pad = max(28, int(round(half_thick_px + 22)))
     if orient == "H":
         y0 = max(0, int(round(axis_px - pad_t)))
         y1 = min(h, int(round(axis_px + pad_t + 1)))
         col_cov = (struct_maps.column_mask[y0:y1, s0:s1].max(axis=0) > 0).astype(np.float32)
         win_cov = (struct_maps.window_stroke_mask[y0:y1, s0:s1].max(axis=0) > 0).astype(np.float32)
         wall_cov = (struct_maps.wall_mask[y0:y1, s0:s1].max(axis=0) > 0).astype(np.float32)
-        # Check door strokes in wider perpendicular swing zone (+/- 1.05 * gap_px)
+        edge_cov = (struct_maps.wall_edges[y0:y1, s0:s1].max(axis=0) > 0).astype(np.float32)
+        # Check door strokes both near the jamb plane and across the wider swing zone
+        ny0, ny1 = max(0, int(round(axis_px - near_door_pad))), min(h, int(round(axis_px + near_door_pad)))
+        nd_zone = struct_maps.door_stroke_mask[ny0:ny1, s0:s1]
+        door_near_cov = (nd_zone.max(axis=0) > 0).astype(np.float32) if nd_zone.size > 0 else np.zeros_like(col_cov)
         sw_pad = min(int(round(max(gap_px * 1.05, 50.0))), 380)
         sy0, sy1 = max(0, int(round(axis_px - sw_pad))), min(h, int(round(axis_px + sw_pad)))
         door_zone = struct_maps.door_stroke_mask[sy0:sy1, s0:s1]
         door_cov = (door_zone.max(axis=0) > 0).astype(np.float32) if door_zone.size > 0 else np.zeros_like(col_cov)
-        mid_x, mid_y = 0.5 * (gap_start + gap_end), axis_px
     else:
         x0 = max(0, int(round(axis_px - pad_t)))
         x1 = min(w, int(round(axis_px + pad_t + 1)))
         col_cov = (struct_maps.column_mask[s0:s1, x0:x1].max(axis=1) > 0).astype(np.float32)
         win_cov = (struct_maps.window_stroke_mask[s0:s1, x0:x1].max(axis=1) > 0).astype(np.float32)
         wall_cov = (struct_maps.wall_mask[s0:s1, x0:x1].max(axis=1) > 0).astype(np.float32)
+        edge_cov = (struct_maps.wall_edges[s0:s1, x0:x1].max(axis=1) > 0).astype(np.float32)
+        nx0, nx1 = max(0, int(round(axis_px - near_door_pad))), min(w, int(round(axis_px + near_door_pad)))
+        nd_zone = struct_maps.door_stroke_mask[s0:s1, nx0:nx1]
+        door_near_cov = (nd_zone.max(axis=1) > 0).astype(np.float32) if nd_zone.size > 0 else np.zeros_like(col_cov)
         sw_pad = min(int(round(max(gap_px * 1.05, 50.0))), 380)
         sx0, sx1 = max(0, int(round(axis_px - sw_pad))), min(w, int(round(axis_px + sw_pad)))
         door_zone = struct_maps.door_stroke_mask[s0:s1, sx0:sx1]
         door_cov = (door_zone.max(axis=1) > 0).astype(np.float32) if door_zone.size > 0 else np.zeros_like(col_cov)
-        mid_x, mid_y = axis_px, 0.5 * (gap_start + gap_end)
 
     # Pure inline column bridge
     if float(col_cov.mean()) >= 0.58 and gap_mm <= 850.0:
@@ -377,30 +565,69 @@ def _check_gap_is_bridgeable(
     rem_len = max(1, int(non_col_mask.sum()))
     win_rem_frac = float(win_cov[non_col_mask].mean()) if non_col_mask.any() else 0.0
     door_rem_frac = float(door_cov[non_col_mask].mean()) if non_col_mask.any() else 0.0
+    door_near_frac = float(door_near_cov[non_col_mask].mean()) if non_col_mask.any() else 0.0
+    edge_rem_frac = float(edge_cov[non_col_mask].mean()) if non_col_mask.any() else 0.0
 
-    # Check if an explicit OCR opening tag (D1..D5, W1..W5, V1, KW, MD, SW1, RJ1, CG, SD1, TD) sits near gap
+    # Genuine multi-line glazed windows (e.g., exterior staircase windows SW1 / SW between
+    # two T-junction partition walls) have verified glazing strokes across the throat, whereas
+    # open corridors have win_rem_frac ~ 0 thanks to Serra morphological reconstruction
+    if win_rem_frac >= 0.48:
+        return "window"
+
+    # HARD ARCHITECTURAL GUARDRAIL #1: Open corridors bounded at both ends by perpendicular
+    # corridor walls (e.g., 2400 MM WIDE CORRIDOR) can NEVER be bridged as an unglazed wall;
+    # ONLY an orientation-verified hinged door leaf + radial swing arc (like corridor door D1) may cross!
+    corridor_bounded = _is_bounded_by_corridor_walls(
+        orient, axis_px, gap_start, gap_end, struct_maps, mm_per_px
+    )
+    arc_verified = _has_on_axis_door_leaf_and_arc(
+        struct_maps.door_stroke_mask, orient, axis_px, half_thick_px, gap_start, gap_end, mm_per_px
+    )
+    if corridor_bounded:
+        if arc_verified and 480.0 <= (gap_px * mm_per_px) <= 2550.0:
+            return "door"
+        return None
+
+    # Check if an explicit OCR opening tag sits tightly ON THIS wall gap's interior axis
     near_tag: Optional[str] = None
-    search_r = max(65.0, gap_px * 0.95)
+    perp_r = max(44.0, min(85.0, gap_px * 0.45))
     for tx, ty, tlabel in opening_tag_points:
-        if abs(tx - mid_x) <= search_r and abs(ty - mid_y) <= search_r:
+        if orient == "H":
+            in_along = (gap_start - 10.0) <= tx <= (gap_end + 10.0)
+            in_perp = abs(ty - axis_px) <= perp_r
+        else:
+            in_along = (gap_start - 10.0) <= ty <= (gap_end + 10.0)
+            in_perp = abs(tx - axis_px) <= perp_r
+        if in_along and in_perp:
             near_tag = tlabel.upper()
             break
 
     if win_rem_frac >= 0.48:
         return "window"
+
+    # Post-pass perpendicular T-wall extensions must strictly verify an actual swing arc
+    # so open alcoves (e.g. JANITOR / DRINKING WATER recesses) are never bridged as doors
+    if strict_end_extension:
+        if arc_verified and 480.0 <= (rem_len * mm_per_px) <= 1620.0:
+            return "door"
+        return None
+
+    # Non-corridor collinear wall gaps: preserve full proven recall for tagged/glazed windows & doors
     if near_tag is not None and any(near_tag.startswith(p) for p in ("W", "V", "KW", "SW", "RJ")):
-        if win_rem_frac >= 0.18 or gap_mm <= 3600.0:
+        if win_rem_frac >= 0.14 or (edge_rem_frac >= 0.18 and gap_mm <= 3600.0) or gap_mm <= 3600.0:
             return "window"
-    # Unlabeled gaps > 1580 mm without glazing or an explicit MD/D1/CG/SD/TD callout tag are open
-    # corridors/archways (e.g., 2400 mm wide corridor crossings), NOT doors!
-    if door_rem_frac >= 0.48 and 480.0 <= (rem_len * mm_per_px) <= 1580.0:
+
+    if arc_verified and 480.0 <= (rem_len * mm_per_px) <= 2550.0:
+        return "door"
+    if door_rem_frac >= 0.48 and door_near_frac >= 0.18 and 480.0 <= (rem_len * mm_per_px) <= 1580.0:
         return "door"
     if near_tag is not None and any(near_tag.startswith(p) for p in ("D", "MD", "SD", "TD", "CG")):
         if door_rem_frac >= 0.15 or 500.0 <= (rem_len * mm_per_px) <= 2750.0:
             return "door"
 
-    # Total structural bridge coverage (column + window + door + wall) for compact standard spans
-    any_bridge = np.clip(col_cov + win_cov + door_cov + wall_cov, 0.0, 1.0)
+    # Total structural bridge coverage (column + window + door + wall) for compact non-corridor spans
+    eff_door_cov = door_cov if door_near_frac >= 0.18 else np.zeros_like(door_cov)
+    any_bridge = np.clip(col_cov + win_cov + eff_door_cov + wall_cov, 0.0, 1.0)
     if float(any_bridge.mean()) >= 0.72 and gap_mm <= 1580.0:
         return "window" if win_rem_frac >= door_rem_frac else "door"
 
@@ -559,6 +786,13 @@ def detect_walls_task1(
                 )
                 open_mm = open_px * mm_per_px
                 solid_mm = max(0.0, total_len_mm - open_mm)
+                # Reject mostly-hollow unglazed phantom chains (<28% masonry+columns+windows over >4m span,
+                # e.g., two distant FHC stubs falsely bridged across empty air, while keeping window-rich
+                # exterior walls 100% intact!)
+                win_gap_mm = sum((g.end_px - g.start_px) for g in g_chain if g.kind == "window") * mm_per_px
+                verified_struct_mm = solid_mm + win_gap_mm
+                if total_len_mm > 4000.0 and (verified_struct_mm / max(1.0, total_len_mm)) < 0.28:
+                    continue
 
                 ht = 0.5 * t_px_refined
                 if orient == "H":
@@ -616,10 +850,10 @@ def detect_walls_task1(
                 continue
             pw_near_face = pw.axis_px + 0.5 * pw.thickness_px
             gap_len = wl.start_px - pw_near_face
-            if 420.0 <= gap_len * mm_per_px <= 2500.0:
+            if 420.0 <= gap_len * mm_per_px <= 1620.0:
                 kind = _check_gap_is_bridgeable(
                     wl.orientation, wl.axis_px, ht, pw_near_face, wl.start_px,
-                    struct_maps, opening_tag_points, mm_per_px
+                    struct_maps, opening_tag_points, mm_per_px, strict_end_extension=True
                 )
                 if kind in ("door", "window"):
                     if best_lead is None or gap_len < (wl.start_px - best_lead[0]):
@@ -637,10 +871,10 @@ def detect_walls_task1(
                 continue
             pw_near_face = pw.axis_px - 0.5 * pw.thickness_px
             gap_len = pw_near_face - wl.end_px
-            if 420.0 <= gap_len * mm_per_px <= 2500.0:
+            if 420.0 <= gap_len * mm_per_px <= 1620.0:
                 kind = _check_gap_is_bridgeable(
                     wl.orientation, wl.axis_px, ht, wl.end_px, pw_near_face,
-                    struct_maps, opening_tag_points, mm_per_px
+                    struct_maps, opening_tag_points, mm_per_px, strict_end_extension=True
                 )
                 if kind in ("door", "window"):
                     if best_trail is None or gap_len < (best_trail[0] - wl.end_px):
@@ -681,6 +915,9 @@ def detect_walls_task1(
             if i == j or cand.orientation != other.orientation:
                 continue
             if other.thickness_mm <= cand.thickness_mm:
+                continue
+            # A thicker wall may ONLY shadow a thinner wall if it has comparable solid masonry!
+            if other.solid_length_mm < 0.75 * cand.solid_length_mm:
                 continue
             # Check close parallel adjacency (within combined half-thicknesses + 8 px)
             perp_dist = abs(cand.axis_px - other.axis_px)

@@ -13,8 +13,8 @@ Generated automatically by [`evaluate_accuracy.py`](../evaluate_accuracy.py) on 
 | **Scale Calibration Relative Error** | **`0.049%`** | **`0.054%`** | `< 0.50%` |
 | **Outer Envelope Length vs. CAD Dim** | `14,072.2 mm` vs `14,050.0 mm` (**`0.16%` err**) | `11,887.1 mm` vs `11,950.0 mm` (**`0.53%` err**) | `< 1.00%` |
 | **Task 2 Grid Precision / Recall** | **`100.0%` / `100.0%`** (`14/14` grids) | **`100.0%` / `100.0%`** (`15/15` grids) | `100%` |
-| **Task 4 Window Modular Width Hit Rate** | **`100.0%`** (`25/25`) | **`100.0%`** (`19/19`) | `>= 95%` |
-| **Task 4 Sub-Pixel Raw Jamb Width MAE** | **`9.97 mm`** (`RMSE 13.72 mm`) | **`3.91 mm`** (`RMSE 5.84 mm`) | `< 15.0 mm` |
+| **Task 4 Window Modular Width Hit Rate** | **`100.0%`** (`25/25`) | **`100.0%`** (`18/18`) | `>= 95%` |
+| **Task 4 Sub-Pixel Raw Jamb Width MAE** | **`9.97 mm`** (`RMSE 13.72 mm`) | **`4.08 mm`** (`RMSE 5.71 mm`) | `< 15.0 mm` |
 | **Pure-`.png` vs `.pdf` Bit-Exact Invariance** | **Verified (`0.000000 mm/px` diff)** | **Verified (`PASS`, `0.000000 mm/px` diff)** | `100% Identical` |
 
 ---

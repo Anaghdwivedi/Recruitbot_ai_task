@@ -45,7 +45,7 @@ Our calibrator combines two purely visual geometric estimators:
 - **Mandatory Opening & Inline-Column Bridging**: Collinear wall primitives of matching thickness class are merged into a continuous `DetectedWall` (`WL-001..WL-N`) across:
   - Inline **RCC Columns**,
   - **Doors, Windows, Ventilators, Jalis, and Gates** (including doors pinned between a wall end and an RCC column or perpendicular T-wall face!),
-  - While explicitly **blocking** false bridges across open hallways/corridors ($>1,580\text{ mm}$ unlabeled gaps without glazing).
+  - While explicitly **blocking** false bridges across open hallways, lightwells, and corridors (such as `FloorPlan1`'s `2400 MM WIDE CORRIDOR`) bounded at both ends by perpendicular corridor walls unless an on-axis hinged door leaf + radial swing arc (single-leaf $\le 1,380\text{ mm}$ or symmetric double-leaf $1,100\text{–}2,650\text{ mm}$ such as `D1`) is geometrically verified.
 - Thus a `5,000 mm` wall containing a `900 mm` door is always reported at its full `5,000 mm` length (verified by `tests/test_task1_bridging.py`).
 
 #### Task 2 — Grid-Wise Wall Length Calculation (`src/cv/symbol_detectors.py`, `src/tasks/task2_grids.py`)
@@ -67,12 +67,12 @@ Our calibrator combines two purely visual geometric estimators:
 | :--- | :--- | :--- |
 | **Runtime (4-Core CPU, Full Tasks 1–4)** | **`106.1 s`** (with blank-tile ink gating) | **`122.9 s`** (with blank-tile ink gating) |
 | **Calibrated Pixel Scale** | `10.5885 mm/px` (`1:150.07`, **0.05% err**) | `6.3466 mm/px` (`1:89.95`, **0.05% err**) |
-| **Task 1: Continuous Walls** | `52` walls (`325,814 mm` total span) | `29` walls (`163,770 mm` total span) |
+| **Task 1: Continuous Walls** | `57` walls (`281,742 mm` total span) | `31` walls (`137,013 mm` total span) |
 | **Primary Wall Classes** | `125 mm` (Red), `250 mm` (Green) | `125 mm` (Red), `250 mm` (Green) |
-| **Task 2: Numbered Grids** | `4` grids (`1–4`): **`130,991.0 mm`** | `7` grids (`1–7`): **`57,131.7 mm`** |
-| **Task 2: Alphabetical Grids** | `10` grids (`A–J`): **`115,474.0 mm`** | `8` grids (`A–H`): **`65,249.0 mm`** |
-| **Task 3 & 4: Detected Doors** | `39` unique instances (`D1..D39`) | `19` unique instances (`D1..D19`) |
-| **Task 3 & 4: Detected Windows/Vents** | `25/25` exact widths (`1800, 900, 600, 2400 mm`) | `19/19` exact widths (`2100, 1800, 1500, 900, 600 mm`) |
+| **Task 2: Numbered Grids** | `4` grids (`1–4`): **`122,445.8 mm`** | `7` grids (`1–7`): **`52,175.1 mm`** |
+| **Task 2: Alphabetical Grids** | `10` grids (`A–J`): **`107,796.8 mm`** | `8` grids (`A–H`): **`61,274.9 mm`** |
+| **Task 3 & 4: Detected Doors** | `28` unique instances (`D1..D28`) | `12` unique instances (`D1..D12`) |
+| **Task 3 & 4: Detected Windows/Vents** | `25/25` exact widths (`1800, 900, 600, 2400 mm`) | `18/18` exact widths (`2100, 1800, 1500, 900, 600 mm`) |
 
 ---
 

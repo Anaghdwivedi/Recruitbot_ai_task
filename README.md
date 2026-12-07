@@ -6,7 +6,7 @@
 ![OpenCV + SciPy + Shapely](https://img.shields.io/badge/Computer_Vision-OpenCV_%7C_SciPy_%7C_Shapely-5C3EE8?logo=opencv&logoColor=white)
 ![RapidOCR PP-OCRv4](https://img.shields.io/badge/OCR-RapidOCR_(PP--OCRv4)-00897B)
 ![100% Pixel-Only Inference](https://img.shields.io/badge/Inference-100%25_Pixel--Based_(Zero_CAD_Shortcuts)-2E7D32)
-![Pytest 4/4 Passing](https://img.shields.io/badge/Tests-4%2F4_Passing-brightgreen)
+![Pytest 5/5 Passing](https://img.shields.io/badge/Tests-5%2F5_Passing-brightgreen)
 
 An end-to-end **100% pixel-based Computer Vision, Multi-Task Deep Learning (`FloorPlanNet`), 3-Stage Visual OCR (`RapidOCR` / `PP-OCRv4` on `ONNXRuntime`), and Computational Geometry** platform solving **Tasks 1, 2, 3, and 4 (Bonus)** on 2D architectural floor plans with a **single unified, zero-hardcoding codebase**.
 
@@ -22,11 +22,11 @@ All runtime inference operates strictly on flat `360 DPI` RGB pixel arrays rende
 | **Visual 1D RANSAC Calibrated Scale** | `10.5885 mm/px` (`44` spans) | `6.3466 mm/px` (`46` spans) | Pure Pixel Extension-Tick RANSAC |
 | **Scale Calibration Error** | **`0.049%`** | **`0.054%`** | [`test_scale_calibration.py`](tests/test_scale_calibration.py) |
 | **Outer Envelope Length vs. CAD Dim** | `14,072 mm` vs `14,050 mm` (**`0.16%` err**) | `11,887 mm` vs `11,950 mm` (**`0.53%` err**) | [`evaluate_accuracy.py`](evaluate_accuracy.py) |
-| **Task 1 Continuous Walls Detected** | `52` walls (`325,814 mm` span) | `29` walls (`163,770 mm` span) | Opening & Column Bridging Graph |
+| **Task 1 Continuous Walls Detected** | `57` walls (`281,742 mm` span) | `31` walls (`137,013 mm` span) | Corridor-Safe Opening & Column Bridging |
 | **Task 2 Grid Precision / Recall** | **`100% / 100%`** (`4` Num + `10` Alpha) | **`100% / 100%`** (`7` Num + `8` Alpha) | Hungarian Peak + Elbow Tracer |
-| **Task 3 & 4 Openings Mapped** | `38` Doors + `25` Windows/Vents | `19` Doors + `19` Windows/Vents | Two-Factor Radial Arc & Glazing Lock |
-| **Task 4 Window Modular Width Hit Rate** | **`100.0%` (`25/25`)** | **`100.0%` (`19/19`)** | Sub-Pixel Parabolic Jamb Caliper |
-| **Task 4 Raw Sub-Pixel Jamb Width MAE** | **`9.97 mm`** (`< 1 px` at `1:150`) | **`3.91 mm`** (`0.6 px` at `1:90`) | [`Quantitative_Benchmark_Report.md`](outputs/Quantitative_Benchmark_Report.md) |
+| **Task 3 & 4 Openings Mapped** | `28` Doors + `25` Windows/Vents | `12` Doors + `18` Windows/Vents | Two-Factor Radial Arc & Glazing Lock |
+| **Task 4 Window Modular Width Hit Rate** | **`100.0%` (`25/25`)** | **`100.0%` (`18/18`)** | Sub-Pixel Parabolic Jamb Caliper |
+| **Task 4 Raw Sub-Pixel Jamb Width MAE** | **`9.97 mm`** (`< 1 px` at `1:150`) | **`4.08 mm`** (`0.6 px` at `1:90`) | [`Quantitative_Benchmark_Report.md`](outputs/Quantitative_Benchmark_Report.md) |
 | **Pure-`.png` vs `.pdf` Invariance** | **Bit-Exact (`0.000000 mm/px` diff)** | **Bit-Exact (`0.000000 mm/px` diff)** | [`test_end_to_end_and_png_invariance.py`](tests/test_end_to_end_and_png_invariance.py) |
 
 *\*Note on `FloorPlan2.pdf`: Although its cropped-out title block states `1:100`, AutoCAD fit-to-paper plotting scaled the page to `1:90.0`. Assuming `1:100` would introduce an **11.1% error** across all measurements — avoided automatically by our visual 1D RANSAC scale calibrator.*
@@ -58,6 +58,7 @@ flowchart TD
 2. **ISO/IS Radial Swing-Arc & Hinged-Leaf Lock (`Task 3`)**: `FloorPlanNet` `door_prob` cannot emit an untagged door unless classical geometry verifies **both** a perpendicular door leaf ($\ge 38\%$ coverage) and curved swing-arc strokes across intermediate circular angles $20^\circ\text{–}70^\circ$ ($\ge 35\%$ coverage — rectangular furniture scores $0$, and open hallways without swing arcs are rejected).
 3. **Serra Morphological Glazing Reconstruction (`Task 3 & 4`)**: Seeds horizontal/vertical glazing with `MORPH_OPEN(11, 1)` (eliminating 1-px crossing section lines) and reconstructs exact un-eroded endpoints (`dilate(seed) ∩ raw_glazing`) while bridging central casement mullions ($\le 190\text{ mm}$) so `1,800 mm` double-panel `W1` windows stay unified.
 4. **Grammar-Locked Callout Circle OCR**: Interior Hough-detected tag circles strip the outer ring (`r ≥ 0.76 R`) and pass a strict architectural regex grammar (`^(D[1-9]\d*'?|W[1-9]\d*|V[1-9]\d*|...)$`) at `confidence ≥ 0.84`.
+5. **Open-Corridor & Hallway Crossing Guardrail (`Task 1`)**: Gaps bounded at both ends by continuous perpendicular corridor walls (such as the `2400 MM WIDE CORRIDOR` or open living/lightwell recesses) are blocked from collinear bridging unless an orientation-locked single-leaf (`≤ 1,380 mm`) or symmetric double-leaf (`1,100–2,650 mm`, e.g., corridor door `D1`) swing arc is verified directly on the wall axis.
 
 ---
 
