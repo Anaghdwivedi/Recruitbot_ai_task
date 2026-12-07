@@ -151,22 +151,56 @@ def export_tabular_and_json_reports(
         }
     )
 
-    t2_combined = t2_num_records + t2_alp_records + [
+    t2_separator = [
         {
-            "Grid Line": "TOTAL (All Grid Lines Combined)",
-            "Grid Category": "All",
-            "Orientation": "-",
-            "Wall Segment Count": sum(
-                r.wall_segment_count for r in (grid_summary.numbered_rows + grid_summary.alphabetical_rows)
-            ),
-            "Wall IDs": "-",
-            "Individual Segment Lengths (mm)": "-",
-            "Total Wall Length (mm)": round(grid_summary.grand_total_mm, 1),
+            "Grid Line": "---",
+            "Grid Category": "---",
+            "Orientation": "---",
+            "Wall Segment Count": "",
+            "Wall IDs": "---",
+            "Individual Segment Lengths (mm)": "---",
+            "Total Wall Length (mm)": "",
         }
     ]
+    t2_combined = (
+        t2_num_records
+        + t2_separator
+        + t2_alp_records
+        + t2_separator
+        + [
+            {
+                "Grid Line": "TOTAL (All Grid Lines Combined)",
+                "Grid Category": "All",
+                "Orientation": "-",
+                "Wall Segment Count": sum(
+                    r.wall_segment_count for r in (grid_summary.numbered_rows + grid_summary.alphabetical_rows)
+                ),
+                "Wall IDs": "-",
+                "Individual Segment Lengths (mm)": "-",
+                "Total Wall Length (mm)": round(grid_summary.grand_total_mm, 1),
+            }
+        ]
+    )
     df_t2 = pd.DataFrame(t2_combined)
     df_t2_num = pd.DataFrame(t2_num_records)
     df_t2_alp = pd.DataFrame(t2_alp_records)
+
+    # Task 1 Thickness Class Summary (explicitly tabulating 125 / 150 / 200 / 250 mm etc.)
+    t1_class_rows = []
+    for t_mm in sorted({w.thickness_mm for w in walls}):
+        w_grp = [w for w in walls if w.thickness_mm == t_mm]
+        c_hex = w_grp[0].color_hex
+        t1_class_rows.append(
+            {
+                "Wall Thickness Class (mm)": t_mm,
+                "Colour": f"{_THICK_NAME_MAP.get(t_mm, 'Custom')} ({c_hex})",
+                "Segment Count": len(w_grp),
+                "Solid Wall Length (mm)": round(sum(w.solid_length_mm for w in w_grp), 1),
+                "Hosted Openings Span (mm)": round(sum(w.openings_length_mm for w in w_grp), 1),
+                "Total Wall Length Including Openings (mm)": round(sum(w.total_length_mm for w in w_grp), 1),
+            }
+        )
+    df_t1_classes = pd.DataFrame(t1_class_rows)
 
     # Task 3: Door & Window Association with Wall Thickness
     t3_records = []
@@ -206,14 +240,20 @@ def export_tabular_and_json_reports(
     # -------------------------------------------------------------------------
     paths = {
         "task1_csv": out_dir / "Task1_Wall_Measurements.csv",
+        "task1_classes_csv": out_dir / "Task1_Thickness_Class_Summary.csv",
         "task2_csv": out_dir / "Task2_Grid_Wall_Lengths.csv",
+        "task2_num_csv": out_dir / "Task2_Numbered_Grids.csv",
+        "task2_alp_csv": out_dir / "Task2_Alphabetical_Grids.csv",
         "task3_csv": out_dir / "Task3_Door_Window_Wall_Association.csv",
         "task4_csv": out_dir / "Task4_Door_Window_Opening_Widths.csv",
         "excel_report": out_dir / f"{plan_name}_Complete_Report.xlsx",
         "studio_json": out_dir / "analysis_result.json",
     }
     df_t1.to_csv(paths["task1_csv"], index=False, encoding="utf-8-sig")
+    df_t1_classes.to_csv(paths["task1_classes_csv"], index=False, encoding="utf-8-sig")
     df_t2.to_csv(paths["task2_csv"], index=False, encoding="utf-8-sig")
+    df_t2_num.to_csv(paths["task2_num_csv"], index=False, encoding="utf-8-sig")
+    df_t2_alp.to_csv(paths["task2_alp_csv"], index=False, encoding="utf-8-sig")
     df_t3.to_csv(paths["task3_csv"], index=False, encoding="utf-8-sig")
     df_t4.to_csv(paths["task4_csv"], index=False, encoding="utf-8-sig")
 
@@ -234,6 +274,7 @@ def export_tabular_and_json_reports(
         ["Total Cumulative Wall Length (mm)", round(sum(w.total_length_mm for w in walls), 1)],
         ["Numbered Grid Lines Total Wall Length (mm)", round(grid_summary.numbered_total_mm, 1)],
         ["Alphabetical Grid Lines Total Wall Length (mm)", round(grid_summary.alphabetical_total_mm, 1)],
+        ["Combined Grid Lines Wall Sum (mm)", round(grid_summary.grand_total_mm, 1)],
         ["Detected Doors (Task 3 & 4)", sum(1 for o in openings if o.opening_type == "Door")],
         ["Detected Windows & Ventilators (Task 3 & 4)", sum(1 for o in openings if o.opening_type == "Window")],
     ]
@@ -252,6 +293,7 @@ def export_tabular_and_json_reports(
         _style_worksheet(ws, header_hex=header_color)
 
     _add_df_sheet("Task1_Walls", df_t1, "B71C1C")
+    _add_df_sheet("Task1_Thickness_Classes", df_t1_classes, "6A1B9A")
     _add_df_sheet("Task2_Numbered_Grids", df_t2_num, "0D47A1")
     _add_df_sheet("Task2_Alphabetical_Grids", df_t2_alp, "4A148C")
     _add_df_sheet("Task2_All_Grids", df_t2, "1F4E78")

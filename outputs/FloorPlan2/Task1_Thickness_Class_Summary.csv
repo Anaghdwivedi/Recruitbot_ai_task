@@ -1,0 +1,5 @@
+﻿Wall Thickness Class (mm),Colour,Segment Count,Solid Wall Length (mm),Hosted Openings Span (mm),Total Wall Length Including Openings (mm)
+75,Orange (#FB8C00),1,437.9,0.0,437.9
+125,Red (#E53935),15,47180.4,10659.5,57839.8
+250,Green (#1B8A3D),14,51134.1,27213.9,78348.4
+300,Teal (#00897B),1,387.1,0.0,387.1

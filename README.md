@@ -30,6 +30,7 @@ All runtime inference operates strictly on flat `360 DPI` RGB pixel arrays rende
 | **Pure-`.png` vs `.pdf` Invariance** | **Bit-Exact (`0.000000 mm/px` diff)** | **Bit-Exact (`0.000000 mm/px` diff)** | [`test_end_to_end_and_png_invariance.py`](tests/test_end_to_end_and_png_invariance.py) |
 
 *\*Note on `FloorPlan2.pdf`: Although its cropped-out title block states `1:100`, AutoCAD fit-to-paper plotting scaled the page to `1:90.0`. Assuming `1:100` would introduce an **11.1% error** across all measurements — avoided automatically by our visual 1D RANSAC scale calibrator.*
+*\*Note on Blueprint Conventions: Both `FloorPlan1.pdf` and `FloorPlan2.pdf` label horizontal grids numerically (`1–4`, `1–7`) and vertical grids alphabetically (`A–J`, `A–H`). Our orientation-agnostic detector classifies grids by their actual printed bubble labels and exports strictly separated Numbered vs. Alphabetical totals; intermediate metric wall classes (e.g., `200 mm` Purple on `Grid F`) and tandem `MD`/`CG` entrance gate assumptions are documented in [`APPROACH_AND_DOCUMENTATION.md`](APPROACH_AND_DOCUMENTATION.md).*
 
 ---
 
@@ -98,8 +99,8 @@ Trained on procedural synthetic CAD floor plans (with hard-negative furniture, s
 | :--- | :--- | :--- |
 | **Styled Multi-Sheet Excel Workbook (`.xlsx`)** | [`FloorPlan1_Complete_Report.xlsx`](outputs/FloorPlan1/FloorPlan1_Complete_Report.xlsx) | [`FloorPlan2_Complete_Report.xlsx`](outputs/FloorPlan2/FloorPlan2_Complete_Report.xlsx) |
 | **4-Page High-Res Annotated Floor Plan (`.pdf`)** | [`FloorPlan1_All_Tasks_Annotated.pdf`](outputs/FloorPlan1/FloorPlan1_All_Tasks_Annotated.pdf) | [`FloorPlan2_All_Tasks_Annotated.pdf`](outputs/FloorPlan2/FloorPlan2_All_Tasks_Annotated.pdf) |
-| **Task 1 CSV — Wall Thickness & Lengths** | [`Task1_Wall_Measurements.csv`](outputs/FloorPlan1/Task1_Wall_Measurements.csv) | [`Task1_Wall_Measurements.csv`](outputs/FloorPlan2/Task1_Wall_Measurements.csv) |
-| **Task 2 CSV — Numbered & Alphabetical Grids** | [`Task2_Grid_Wall_Lengths.csv`](outputs/FloorPlan1/Task2_Grid_Wall_Lengths.csv) | [`Task2_Grid_Wall_Lengths.csv`](outputs/FloorPlan2/Task2_Grid_Wall_Lengths.csv) |
+| **Task 1 CSVs — Wall Measurements & Class Breakdown** | [`Task1_Wall_Measurements.csv`](outputs/FloorPlan1/Task1_Wall_Measurements.csv) · [`Classes`](outputs/FloorPlan1/Task1_Thickness_Class_Summary.csv) | [`Task1_Wall_Measurements.csv`](outputs/FloorPlan2/Task1_Wall_Measurements.csv) · [`Classes`](outputs/FloorPlan2/Task1_Thickness_Class_Summary.csv) |
+| **Task 2 CSVs — Numbered & Alphabetical Grids (Separated)** | [`All`](outputs/FloorPlan1/Task2_Grid_Wall_Lengths.csv) · [`Numbered`](outputs/FloorPlan1/Task2_Numbered_Grids.csv) · [`Alphabetical`](outputs/FloorPlan1/Task2_Alphabetical_Grids.csv) | [`All`](outputs/FloorPlan2/Task2_Grid_Wall_Lengths.csv) · [`Numbered`](outputs/FloorPlan2/Task2_Numbered_Grids.csv) · [`Alphabetical`](outputs/FloorPlan2/Task2_Alphabetical_Grids.csv) |
 | **Task 3 CSV — Door & Window Wall Mapping** | [`Task3_Door_Window_Wall_Association.csv`](outputs/FloorPlan1/Task3_Door_Window_Wall_Association.csv) | [`Task3_Door_Window_Wall_Association.csv`](outputs/FloorPlan2/Task3_Door_Window_Wall_Association.csv) |
 | **Task 4 CSV — Sub-Pixel Opening Widths (`mm`)** | [`Task4_Door_Window_Opening_Widths.csv`](outputs/FloorPlan1/Task4_Door_Window_Opening_Widths.csv) | [`Task4_Door_Window_Opening_Widths.csv`](outputs/FloorPlan2/Task4_Door_Window_Opening_Widths.csv) |
 

@@ -82,6 +82,7 @@ class FloorPlanPredictor:
 
             sess_opts = ort.SessionOptions()
             sess_opts.intra_op_num_threads = min(4, max(1, os.cpu_count() or 4))
+            sess_opts.enable_cpu_mem_arena = False
             sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
             self.ort_session = ort.InferenceSession(
                 str(active_onnx),
@@ -104,7 +105,19 @@ class FloorPlanPredictor:
     def _forward_batch(self, batch_x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Run forward pass on (B, 6, T, T) float32 -> softmax probs (B, 5, T, T), dist (B, 1, T, T)."""
         if self.ort_session is not None:
-            logits, dist = self.ort_session.run(None, {"input": batch_x})
+            try:
+                logits, dist = self.ort_session.run(None, {"input": batch_x})
+            except Exception:
+                if batch_x.shape[0] <= 1:
+                    raise
+                # Automatic micro-batch fallback if host contiguous RAM is transiently tight
+                logits_parts, dist_parts = [], []
+                for idx_b in range(batch_x.shape[0]):
+                    lg_i, dt_i = self.ort_session.run(None, {"input": batch_x[idx_b : idx_b + 1]})
+                    logits_parts.append(lg_i)
+                    dist_parts.append(dt_i)
+                logits = np.concatenate(logits_parts, axis=0)
+                dist = np.concatenate(dist_parts, axis=0)
             # Numerically stable softmax
             shifted = logits - np.max(logits, axis=1, keepdims=True)
             exp_l = np.exp(shifted)

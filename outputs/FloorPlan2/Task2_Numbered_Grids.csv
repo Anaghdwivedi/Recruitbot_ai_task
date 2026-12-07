@@ -1,0 +1,9 @@
+﻿Grid Line,Grid Category,Orientation,Wall Segment Count,Wall IDs,Individual Segment Lengths (mm),Total Wall Length (mm)
+1,Numbered,Horizontal,2,"WL-001, WL-002",5966 + 4449,10414.7
+2,Numbered,Horizontal,0,-,0,0.0
+3,Numbered,Horizontal,1,WL-007,8041,8041.1
+4,Numbered,Horizontal,2,"WL-008, WL-009",3967 + 4087,8053.8
+5,Numbered,Horizontal,1,WL-010,11887,11887.1
+6,Numbered,Horizontal,2,"WL-014, WL-015",1650 + 8162,9811.8
+7,Numbered,Horizontal,1,WL-017,3967,3966.6
+SUBTOTAL (Numbered Grid Lines),Numbered,-,9,-,-,52175.1

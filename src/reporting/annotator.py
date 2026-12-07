@@ -22,12 +22,57 @@ from src.tasks.task4_widths import OpeningWidthMeasurement
 
 
 class LabelCollisionPlacer:
-    """2D occupancy tracker ensuring callout pill badges never overlap each other."""
+    """2D occupancy & blueprint-ink-repelling placer so callout pill badges never overlap
+    each other and automatically steer away from dense room text / dimension lines.
+    """
 
-    def __init__(self, width: int, height: int):
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        base_rgb: np.ndarray | None = None,
+        safe_margin: int = 24,
+    ):
         self.w = width
         self.h = height
+        self.safe_margin = safe_margin
         self.occupied: List[Tuple[int, int, int, int]] = []
+        self.soft_avoid: List[Tuple[int, int, int, int]] = []
+        if base_rgb is not None:
+            gray = cv2.cvtColor(base_rgb, cv2.COLOR_RGB2GRAY)
+            ink = (gray < 232).astype(np.uint8)
+            self.ink_sat: np.ndarray | None = cv2.integral(ink)
+        else:
+            self.ink_sat = None
+
+    def add_soft_avoid(self, x0: int, y0: int, x1: int, y1: int) -> None:
+        self.soft_avoid.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
+
+    def _ink_fraction(self, x0: int, y0: int, x1: int, y1: int) -> float:
+        if self.ink_sat is None:
+            return 0.0
+        xa, ya = max(0, x0), max(0, y0)
+        xb, yb = min(self.w, x1), min(self.h, y1)
+        area = max(1, (xb - xa) * (yb - ya))
+        s = (
+            int(self.ink_sat[yb, xb])
+            - int(self.ink_sat[ya, xb])
+            - int(self.ink_sat[yb, xa])
+            + int(self.ink_sat[ya, xa])
+        )
+        return float(s) / float(area)
+
+    def _soft_overlap_fraction(self, x0: int, y0: int, x1: int, y1: int) -> float:
+        if not self.soft_avoid:
+            return 0.0
+        area = float(max(1, (x1 - x0) * (y1 - y0)))
+        ov_sum = 0.0
+        for sx0, sy0, sx1, sy1 in self.soft_avoid:
+            ix = max(0, min(x1, sx1) - max(x0, sx0))
+            iy = max(0, min(y1, sy1) - max(y0, sy0))
+            if ix > 0 and iy > 0:
+                ov_sum += float(ix * iy)
+        return min(1.5, ov_sum / area)
 
     def place(
         self,
@@ -37,24 +82,58 @@ class LabelCollisionPlacer:
         box_h: int,
         candidates_offsets: List[Tuple[int, int]],
     ) -> Tuple[int, int, bool]:
-        """Return top-left (x0, y0) and whether a collision-free slot was found."""
+        """Return lowest-ink collision-free top-left (x0, y0) within safe canvas margins."""
+        m = self.safe_margin
+        pad = 5
+        best_slot: Tuple[int, int] | None = None
+        best_cost = 1e9
+
         for dx, dy in candidates_offsets:
-            x0 = int(np.clip(round(anchor_x + dx - box_w * 0.5), 6, max(6, self.w - box_w - 6)))
-            y0 = int(np.clip(round(anchor_y + dy - box_h * 0.5), 6, max(6, self.h - box_h - 6)))
+            x0 = int(np.clip(round(anchor_x + dx - box_w * 0.5), m, max(m, self.w - box_w - m)))
+            y0 = int(np.clip(round(anchor_y + dy - box_h * 0.5), m, max(m, self.h - box_h - m)))
             x1, y1 = x0 + box_w, y0 + box_h
-            pad = 3
             clash = any(
                 not (x1 + pad < ox0 or x0 - pad > ox1 or y1 + pad < oy0 or y0 - pad > oy1)
                 for ox0, oy0, ox1, oy1 in self.occupied
             )
-            if not clash:
-                self.occupied.append((x0, y0, x1, y1))
-                return x0, y0, True
+            if clash:
+                continue
 
-        # Fallback: place at first offset
+            ink_f = self._ink_fraction(x0, y0, x1, y1)
+            soft_f = self._soft_overlap_fraction(x0, y0, x1, y1)
+            dist = float(np.hypot((x0 + box_w * 0.5) - anchor_x, (y0 + box_h * 0.5) - anchor_y))
+            cost = 1.15 * ink_f + 0.55 * soft_f + 0.0020 * dist
+            if cost < best_cost:
+                best_cost = cost
+                best_slot = (x0, y0)
+                if ink_f <= 0.015 and soft_f == 0.0 and dist <= 34.0:
+                    break
+
+        if best_slot is not None:
+            x0, y0 = best_slot
+            self.occupied.append((x0, y0, x0 + box_w, y0 + box_h))
+            return x0, y0, True
+
+        # Fallback: spiral search up to +/- 130 px so dense toilet clusters still separate cleanly
+        for rad in (68, 92, 118, 145):
+            for ang_deg in range(0, 360, 30):
+                rad_a = np.deg2rad(ang_deg)
+                dx = int(round(rad * np.cos(rad_a)))
+                dy = int(round(rad * np.sin(rad_a)))
+                x0 = int(np.clip(round(anchor_x + dx - box_w * 0.5), m, max(m, self.w - box_w - m)))
+                y0 = int(np.clip(round(anchor_y + dy - box_h * 0.5), m, max(m, self.h - box_h - m)))
+                x1, y1 = x0 + box_w, y0 + box_h
+                clash = any(
+                    not (x1 + pad < ox0 or x0 - pad > ox1 or y1 + pad < oy0 or y0 - pad > oy1)
+                    for ox0, oy0, ox1, oy1 in self.occupied
+                )
+                if not clash:
+                    self.occupied.append((x0, y0, x1, y1))
+                    return x0, y0, True
+
         dx, dy = candidates_offsets[0]
-        x0 = int(np.clip(round(anchor_x + dx - box_w * 0.5), 6, max(6, self.w - box_w - 6)))
-        y0 = int(np.clip(round(anchor_y + dy - box_h * 0.5), 6, max(6, self.h - box_h - 6)))
+        x0 = int(np.clip(round(anchor_x + dx - box_w * 0.5), m, max(m, self.w - box_w - m)))
+        y0 = int(np.clip(round(anchor_y + dy - box_h * 0.5), m, max(m, self.h - box_h - m)))
         self.occupied.append((x0, y0, x0 + box_w, y0 + box_h))
         return x0, y0, False
 
@@ -74,38 +153,46 @@ def _draw_pill_badge(
     text: str,
     border_bgr: Tuple[int, int, int],
     fill_bgr: Tuple[int, int, int] = (255, 255, 255),
-    text_bgr: Tuple[int, int, int] = (20, 20, 20),
+    text_bgr: Tuple[int, int, int] = (15, 18, 24),
     font_scale: float = 0.44,
     thickness: int = 1,
     offsets: List[Tuple[int, int]] | None = None,
     draw_leader: bool = True,
 ) -> None:
     if offsets is None:
-        offsets = [(0, 0), (0, -24), (0, 24), (-36, -18), (36, 18), (-42, 22), (42, -22), (0, -44), (0, 44)]
+        offsets = [
+            (0, -26), (0, 26), (-44, -22), (44, 22), (-44, 22), (44, -22),
+            (-60, 0), (60, 0), (0, -48), (0, 48), (-64, -36), (64, 36),
+            (-64, 36), (64, -36),
+        ]
     font = cv2.FONT_HERSHEY_SIMPLEX
-    (tw, th), baseline = cv2.getTextSize(text, font, font_scale, thickness)
-    pad_x, pad_y = 6, 5
-    bw, bh = tw + 2 * pad_x, th + 2 * pad_y
+    (tw, th), _ = cv2.getTextSize(text, font, font_scale, thickness)
+    accent_w = 5
+    pad_x, pad_y = 8, 6
+    bw, bh = tw + 2 * pad_x + accent_w, th + 2 * pad_y
     x0, y0, _ = placer.place(anchor_x, anchor_y, bw, bh, offsets)
     cx_box, cy_box = x0 + bw * 0.5, y0 + bh * 0.5
 
-    if draw_leader and (abs(cx_box - anchor_x) > bw * 0.45 or abs(cy_box - anchor_y) > bh * 0.45):
-        cv2.line(
-            canvas_bgr,
-            (int(round(anchor_x)), int(round(anchor_y))),
-            (int(round(cx_box)), int(round(cy_box))),
-            border_bgr,
-            1,
-            cv2.LINE_AA,
-        )
-        cv2.circle(canvas_bgr, (int(round(anchor_x)), int(round(anchor_y))), 3, border_bgr, -1, cv2.LINE_AA)
+    if draw_leader and (abs(cx_box - anchor_x) > bw * 0.42 or abs(cy_box - anchor_y) > bh * 0.42):
+        p_anc = (int(round(anchor_x)), int(round(anchor_y)))
+        p_box = (int(round(cx_box)), int(round(cy_box)))
+        # White halo behind leader line so it remains crisp over dark blueprint ink
+        cv2.line(canvas_bgr, p_anc, p_box, (255, 255, 255), 3, cv2.LINE_AA)
+        cv2.line(canvas_bgr, p_anc, p_box, border_bgr, 1, cv2.LINE_AA)
+        cv2.circle(canvas_bgr, p_anc, 4, (255, 255, 255), -1, cv2.LINE_AA)
+        cv2.circle(canvas_bgr, p_anc, 3, border_bgr, -1, cv2.LINE_AA)
 
+    # Subtle drop-shadow + 100% solid opaque pill background + left colour accent bar + 2px border
+    h, w = canvas_bgr.shape[:2]
+    sx1, sy1 = min(w - 1, x0 + bw + 3), min(h - 1, y0 + bh + 3)
+    cv2.rectangle(canvas_bgr, (x0 + 2, y0 + 2), (sx1, sy1), (185, 190, 198), -1)
     cv2.rectangle(canvas_bgr, (x0, y0), (x0 + bw, y0 + bh), fill_bgr, -1)
-    cv2.rectangle(canvas_bgr, (x0, y0), (x0 + bw, y0 + bh), border_bgr, 1, cv2.LINE_AA)
+    cv2.rectangle(canvas_bgr, (x0, y0), (x0 + accent_w, y0 + bh), border_bgr, -1)
+    cv2.rectangle(canvas_bgr, (x0, y0), (x0 + bw, y0 + bh), border_bgr, 2, cv2.LINE_AA)
     cv2.putText(
         canvas_bgr,
         text,
-        (x0 + pad_x, y0 + pad_y + th),
+        (x0 + accent_w + pad_x, y0 + pad_y + th),
         font,
         font_scale,
         text_bgr,
@@ -120,38 +207,81 @@ def _draw_legend_card(
     rows: List[Tuple[Tuple[int, int, int], str]],
     corner: str = "top_right",
 ) -> Tuple[int, int, int, int]:
-    """Draw clean semi-opaque legend card and return its bounding box."""
+    """Draw 100% opaque, shadow-framed legend card safely inset inside canvas margins."""
     h, w = canvas_bgr.shape[:2]
     font = cv2.FONT_HERSHEY_SIMPLEX
-    title_scale = 0.58
-    row_scale = 0.48
-    pad = 14
-    line_h = 26
+    margin_x = 56
+    margin_y = 56
+    pad_x = 20
+    pad_y = 16
+    swatch_w = 24
+    swatch_gap = 10
+    right_safety = 20
 
-    max_tw = cv2.getTextSize(title, font, title_scale, 2)[0][0]
-    for _, txt in rows:
-        tw = cv2.getTextSize(txt, font, row_scale, 1)[0][0] + 32
-        max_tw = max(max_tw, tw)
+    # Auto-fit font scale if canvas is narrow so text can NEVER clip on the right margin
+    title_scale = 0.56
+    row_scale = 0.47
+    for _ in range(4):
+        title_tw = cv2.getTextSize(title, font, title_scale, 2)[0][0]
+        rows_tw = max(
+            (swatch_w + swatch_gap + cv2.getTextSize(txt, font, row_scale, 1)[0][0] for _, txt in rows),
+            default=0,
+        )
+        max_tw = max(title_tw, rows_tw)
+        card_w = max_tw + 2 * pad_x + right_safety
+        if card_w <= (w - 2 * margin_x):
+            break
+        title_scale *= 0.90
+        row_scale *= 0.90
 
-    card_w = max_tw + 2 * pad + 10
-    card_h = pad * 2 + 30 + len(rows) * line_h
+    line_h = 27
+    header_h = 32
+    card_h = 2 * pad_y + header_h + len(rows) * line_h
+
     if corner == "top_right":
-        x0, y0 = max(10, w - card_w - 18), 18
+        x0 = max(margin_x, w - card_w - margin_x)
+        y0 = margin_y
     else:
-        x0, y0 = 18, 18
-    x1, y1 = min(w - 10, x0 + card_w), min(h - 10, y0 + card_h)
+        x0, y0 = margin_x, margin_y
+    x1 = min(w - margin_x, x0 + card_w)
+    y1 = min(h - margin_y, y0 + card_h)
 
-    sub = canvas_bgr[y0:y1, x0:x1].astype(np.float32)
-    canvas_bgr[y0:y1, x0:x1] = np.clip(sub * 0.12 + 252.0 * 0.88, 0, 255).astype(np.uint8)
-    cv2.rectangle(canvas_bgr, (x0, y0), (x1, y1), (45, 45, 45), 2, cv2.LINE_AA)
-    cv2.putText(canvas_bgr, title, (x0 + pad, y0 + pad + 16), font, title_scale, (15, 15, 15), 2, cv2.LINE_AA)
-    cv2.line(canvas_bgr, (x0 + pad, y0 + pad + 24), (x1 - pad, y0 + pad + 24), (180, 180, 180), 1)
+    # Drop shadow + 100% solid crisp white legend card + dark navy header bar
+    cv2.rectangle(
+        canvas_bgr,
+        (min(w - 4, x0 + 4), min(h - 4, y0 + 4)),
+        (min(w - 4, x1 + 4), min(h - 4, y1 + 4)),
+        (185, 190, 198),
+        -1,
+    )
+    cv2.rectangle(canvas_bgr, (x0, y0), (x1, y1), (255, 255, 255), -1)
+    cv2.rectangle(canvas_bgr, (x0, y0), (x1, y0 + pad_y + 24), (48, 35, 24), -1)  # Deep dark slate header
+    cv2.rectangle(canvas_bgr, (x0, y0), (x1, y1), (35, 40, 48), 2, cv2.LINE_AA)
+    cv2.putText(
+        canvas_bgr,
+        title,
+        (x0 + pad_x, y0 + pad_y + 15),
+        font,
+        title_scale,
+        (255, 255, 255),
+        2,
+        cv2.LINE_AA,
+    )
 
     for idx, (col_bgr, txt) in enumerate(rows):
-        ry = y0 + pad + 44 + idx * line_h
-        cv2.rectangle(canvas_bgr, (x0 + pad, ry - 13), (x0 + pad + 22, ry + 3), col_bgr, -1)
-        cv2.rectangle(canvas_bgr, (x0 + pad, ry - 13), (x0 + pad + 22, ry + 3), (30, 30, 30), 1)
-        cv2.putText(canvas_bgr, txt, (x0 + pad + 30, ry), font, row_scale, (25, 25, 25), 1, cv2.LINE_AA)
+        ry = y0 + pad_y + header_h + 15 + idx * line_h
+        cv2.rectangle(canvas_bgr, (x0 + pad_x, ry - 14), (x0 + pad_x + swatch_w, ry + 3), col_bgr, -1)
+        cv2.rectangle(canvas_bgr, (x0 + pad_x, ry - 14), (x0 + pad_x + swatch_w, ry + 3), (30, 30, 30), 1)
+        cv2.putText(
+            canvas_bgr,
+            txt,
+            (x0 + pad_x + swatch_w + swatch_gap, ry),
+            font,
+            row_scale,
+            (20, 24, 30),
+            1,
+            cv2.LINE_AA,
+        )
 
     return (x0, y0, x1, y1)
 
@@ -200,8 +330,11 @@ def render_task1_walls_image(
     legend_rows.append(((90, 90, 90), f"Total Walls: {len(walls)} | Scale ~1:{scale_cal.effective_scale_ratio:.0f}"))
     leg_box = _draw_legend_card(canvas, f"{plan_name} - Task 1: Wall Thickness & Length", legend_rows, "top_right")
 
-    placer = LabelCollisionPlacer(w, h)
+    placer = LabelCollisionPlacer(w, h, base_rgb=image_rgb)
     placer.occupied.append(leg_box)
+    for wl in walls:
+        x1, y1, x2, y2 = wl.bbox_px
+        placer.add_soft_avoid(x1 - 2, y1 - 2, x2 + 2, y2 + 2)
 
     # Place ID + Length (mm) badge on walls (longest walls first so major walls get prime slots)
     for wl in sorted(walls, key=lambda x: x.total_length_mm, reverse=True):
@@ -209,9 +342,15 @@ def render_task1_walls_image(
         my = 0.5 * (wl.p1_px[1] + wl.p2_px[1])
         lbl = f"{wl.wall_id}: {int(round(wl.total_length_mm))}mm"
         offsets = (
-            [(0, -16), (0, 16), (-35, -26), (35, 26), (0, -34), (0, 34)]
+            [
+                (0, -22), (0, 22), (-42, -26), (42, 26), (-42, 26), (42, -26),
+                (0, -44), (0, 44), (-70, -22), (70, 22),
+            ]
             if wl.orientation == "H"
-            else [(26, 0), (-26, 0), (38, -20), (-38, 20), (48, 0), (-48, 0)]
+            else [
+                (42, 0), (-42, 0), (46, -24), (-46, 24), (46, 24), (-46, -24),
+                (68, 0), (-68, 0), (0, -32), (0, 32),
+            ]
         )
         _draw_pill_badge(
             canvas,
@@ -255,10 +394,26 @@ def render_task2_grids_image(
     for r in grid_summary.numbered_rows + grid_summary.alphabetical_rows:
         totals_lookup[(r.category, r.grid_id)] = r.total_wall_length_mm
 
-    placer = LabelCollisionPlacer(w, h)
+    placer = LabelCollisionPlacer(w, h, base_rgb=image_rgb)
+    num_orient = (
+        "Horizontal"
+        if grid_summary.numbered_rows and grid_summary.numbered_rows[0].orientation == "H"
+        else "Vertical"
+    )
+    alp_orient = (
+        "Vertical"
+        if grid_summary.alphabetical_rows and grid_summary.alphabetical_rows[0].orientation == "V"
+        else "Horizontal"
+    )
     legend_rows = [
-        (num_col, f"Numbered Grids ({len(grid_summary.numbered_rows)}): {int(round(grid_summary.numbered_total_mm)):,} mm"),
-        (alp_col, f"Alphabetical Grids ({len(grid_summary.alphabetical_rows)}): {int(round(grid_summary.alphabetical_total_mm)):,} mm"),
+        (
+            num_col,
+            f"Numbered Grids ({len(grid_summary.numbered_rows)} {num_orient}): {int(round(grid_summary.numbered_total_mm)):,} mm",
+        ),
+        (
+            alp_col,
+            f"Alphabetical Grids ({len(grid_summary.alphabetical_rows)} {alp_orient}): {int(round(grid_summary.alphabetical_total_mm)):,} mm",
+        ),
         ((40, 130, 40), f"Combined Grid Wall Sum: {int(round(grid_summary.grand_total_mm)):,} mm"),
     ]
     leg_box = _draw_legend_card(canvas, f"{plan_name} - Task 2: Grid-Wise Wall Lengths", legend_rows, "top_right")
@@ -270,13 +425,19 @@ def render_task2_grids_image(
         s0, s1 = int(round(g.span_start_px)), int(round(g.span_end_px))
         if g.orientation == "V":
             cv2.line(canvas, (c_int, max(10, s0 - 45)), (c_int, min(h - 10, s1 + 45)), g_col, 2, cv2.LINE_AA)
-            anchor = (float(c_int), float(max(32, s0 - 28)))
+            anchor = (float(c_int), float(max(44, s0 - 28)))
         else:
             cv2.line(canvas, (max(10, s0 - 45), c_int), (min(w - 10, s1 + 45), c_int), g_col, 2, cv2.LINE_AA)
-            anchor = (float(max(65, s0 - 32)), float(c_int))
+            anchor = (float(max(75, s0 - 32)), float(c_int))
 
         for b in g.bubbles:
             cv2.circle(canvas, (int(round(b.cx)), int(round(b.cy))), int(round(b.radius)), g_col, 2, cv2.LINE_AA)
+            placer.add_soft_avoid(
+                int(b.cx - b.radius - 4),
+                int(b.cy - b.radius - 4),
+                int(b.cx + b.radius + 4),
+                int(b.cy + b.radius + 4),
+            )
 
         tot_mm = totals_lookup.get((g.category, g.label), 0.0)
         badge_txt = f"Grid {g.label}: {int(round(tot_mm)):,} mm"
@@ -287,9 +448,9 @@ def render_task2_grids_image(
             anchor[1],
             badge_txt,
             border_bgr=g_col,
-            fill_bgr=(248, 250, 255),
+            fill_bgr=(255, 255, 255),
             font_scale=0.43,
-            offsets=[(0, 0), (0, -26), (0, 26), (48, -18), (-48, 18), (0, -50), (0, 50)],
+            offsets=[(0, 0), (0, -28), (0, 28), (52, -20), (-52, 20), (0, -54), (0, 54), (66, 0), (-66, 0)],
         )
 
     return canvas
@@ -302,7 +463,7 @@ def render_task3_openings_image(
     plan_name: str,
 ) -> np.ndarray:
     """Render Task 3 detected Doors & Windows with unique IDs and associated wall thickness."""
-    canvas = _prepare_faded_base(image_rgb, fade_to_white=0.52)
+    canvas = _prepare_faded_base(image_rgb, fade_to_white=0.55)
     overlay = canvas.copy()
     h, w = canvas.shape[:2]
 
@@ -311,28 +472,46 @@ def render_task3_openings_image(
         cv2.rectangle(overlay, (x1, y1), (x2, y2), wl.color_bgr, -1)
     cv2.addWeighted(overlay, 0.36, canvas, 0.64, 0, canvas)
 
-    door_bgr = (0, 120, 245)   # Crisp Amber-Orange in BGR
-    win_bgr = (215, 75, 15)    # Royal Blue in BGR
+    door_bgr = (0, 115, 240)   # Crisp Amber-Orange in BGR
+    win_bgr = (210, 70, 15)    # Royal Blue in BGR
 
     n_doors = sum(1 for o in openings if o.opening_type == "Door")
     n_wins = sum(1 for o in openings if o.opening_type == "Window")
+    host_thicknesses = sorted({op.wall_thickness_mm for op in openings} | {125, 250})
     legend_rows = [
         (door_bgr, f"Detected Doors (D1..D{n_doors}): {n_doors}"),
         (win_bgr, f"Detected Windows/Vents (W1..W{n_wins}): {n_wins}"),
-        ((53, 57, 229), "125 mm Host Wall"),
-        ((61, 138, 27), "230 / 250 mm Host Wall"),
+    ] + [
+        (get_thickness_color_bgr(t_mm), f"{t_mm} mm Host Wall")
+        for t_mm in host_thicknesses
     ]
-    placer = LabelCollisionPlacer(w, h)
+    placer = LabelCollisionPlacer(w, h, base_rgb=image_rgb)
     leg_box = _draw_legend_card(canvas, f"{plan_name} - Task 3: Door & Window Wall Mapping", legend_rows, "top_right")
     placer.occupied.append(leg_box)
 
+    # First draw all opening highlight boxes & register them as soft-avoid regions
     for op in openings:
         col = door_bgr if op.opening_type == "Door" else win_bgr
         x1, y1, x2, y2 = op.bbox_px
         cv2.rectangle(canvas, (x1 - 2, y1 - 2), (x2 + 2, y2 + 2), col, 3, cv2.LINE_AA)
+        placer.add_soft_avoid(x1 - 5, y1 - 5, x2 + 5, y2 + 5)
+
+    for op in openings:
+        col = door_bgr if op.opening_type == "Door" else win_bgr
         cx, cy = op.center_px
         tag_note = f"({op.subtype_tag}) " if op.subtype_tag and op.subtype_tag != op.opening_id else ""
         lbl = f"{op.opening_id} {tag_note}-> {op.wall_thickness_mm}mm"
+        offsets = (
+            [
+                (0, -28), (0, 28), (-48, -26), (48, 26), (-48, 26), (48, -26),
+                (0, -52), (0, 52), (-74, -22), (74, 22), (-74, 22), (74, -22),
+            ]
+            if op.orientation == "H"
+            else [
+                (-74, 0), (74, 0), (-74, -24), (74, -24), (-74, 24), (74, 24),
+                (0, -32), (0, 32), (-102, 0), (102, 0), (0, -56), (0, 56),
+            ]
+        )
         _draw_pill_badge(
             canvas,
             placer,
@@ -341,7 +520,7 @@ def render_task3_openings_image(
             lbl,
             border_bgr=col,
             font_scale=0.41,
-            offsets=[(0, -24), (0, 24), (-44, -20), (44, 20), (-44, 22), (44, -22), (0, -46), (0, 46)],
+            offsets=offsets,
         )
 
     return canvas
@@ -354,7 +533,7 @@ def render_task4_widths_image(
     plan_name: str,
 ) -> np.ndarray:
     """Render Task 4 exact jamb boundary ticks, dimension arrows, and opening widths in mm."""
-    canvas = _prepare_faded_base(image_rgb, fade_to_white=0.52)
+    canvas = _prepare_faded_base(image_rgb, fade_to_white=0.56)
     overlay = canvas.copy()
     h, w = canvas.shape[:2]
 
@@ -366,7 +545,7 @@ def render_task4_widths_image(
     door_bgr = (0, 110, 235)
     win_bgr = (210, 65, 10)
 
-    placer = LabelCollisionPlacer(w, h)
+    placer = LabelCollisionPlacer(w, h, base_rgb=image_rgb)
     legend_rows = [
         (door_bgr, "Door Jamb Span & Opening Width (mm)"),
         (win_bgr, "Window/Vent Jamb Span & Width (mm)"),
@@ -374,12 +553,12 @@ def render_task4_widths_image(
     leg_box = _draw_legend_card(canvas, f"{plan_name} - Task 4: Opening Widths (mm)", legend_rows, "top_right")
     placer.occupied.append(leg_box)
 
+    # First draw all jamb boundary ticks & arrows and register arrow corridors as soft-avoid
     for wm in widths:
         col = door_bgr if wm.opening_type == "Door" else win_bgr
         p1 = (int(round(wm.jamb_p1_px[0])), int(round(wm.jamb_p1_px[1])))
         p2 = (int(round(wm.jamb_p2_px[0])), int(round(wm.jamb_p2_px[1])))
 
-        # Draw perpendicular jamb ticks + double-headed opening span arrow
         tick = 11
         if wm.orientation == "H":
             cv2.line(canvas, (p1[0], p1[1] - tick), (p1[0], p1[1] + tick), (15, 15, 15), 2, cv2.LINE_AA)
@@ -390,10 +569,29 @@ def render_task4_widths_image(
 
         cv2.arrowedLine(canvas, p1, p2, col, 2, cv2.LINE_AA, tipLength=0.14)
         cv2.arrowedLine(canvas, p2, p1, col, 2, cv2.LINE_AA, tipLength=0.14)
+        placer.add_soft_avoid(
+            min(p1[0], p2[0]) - 10,
+            min(p1[1], p2[1]) - 10,
+            max(p1[0], p2[0]) + 10,
+            max(p1[1], p2[1]) + 10,
+        )
 
+    for wm in widths:
+        col = door_bgr if wm.opening_type == "Door" else win_bgr
         mx = 0.5 * (wm.jamb_p1_px[0] + wm.jamb_p2_px[0])
         my = 0.5 * (wm.jamb_p1_px[1] + wm.jamb_p2_px[1])
         lbl = f"{wm.opening_id}: {wm.opening_width_mm} mm"
+        offsets = (
+            [
+                (0, -26), (0, 26), (-46, -26), (46, 26), (-46, 26), (46, -26),
+                (0, -48), (0, 48), (-72, -22), (72, 22), (-72, 22), (72, -22),
+            ]
+            if wm.orientation == "H"
+            else [
+                (-66, 0), (66, 0), (-66, -24), (66, -24), (-66, 24), (66, 24),
+                (0, -32), (0, 32), (-94, 0), (94, 0), (0, -54), (0, 54),
+            ]
+        )
         _draw_pill_badge(
             canvas,
             placer,
@@ -402,7 +600,7 @@ def render_task4_widths_image(
             lbl,
             border_bgr=col,
             font_scale=0.41,
-            offsets=[(0, -24), (0, 24), (42, -18), (-42, 18), (42, 20), (-42, -20), (0, -46), (0, 46)],
+            offsets=offsets,
         )
 
     return canvas
@@ -416,7 +614,7 @@ def save_annotated_outputs(
     t3_bgr: np.ndarray,
     t4_bgr: np.ndarray,
 ) -> Dict[str, Path]:
-    """Write individual high-res PNGs and a 4-page combined annotated PDF."""
+    """Write individual high-res PNGs and a 4-page sheet-margined combined annotated PDF."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {
         "task1_png": out_dir / "Task1_Walls_Annotated.png",
@@ -436,16 +634,20 @@ def save_annotated_outputs(
         if ok:
             paths[key].write_bytes(buf.tobytes())
 
-    # Assemble 4-page annotated PDF via PyMuPDF
+    # Assemble 4-page annotated PDF via PyMuPDF with clean 18pt white sheet margin
+    # so no PDF viewer, browser frame, or printer bleed ever clips top/right legend edges
+    sheet_margin_pt = 18.0
     pdf_doc = fitz.open()
     for key in ("task1_png", "task2_png", "task3_png", "task4_png"):
         png_bytes = paths[key].read_bytes()
         img_doc = fitz.open(stream=png_bytes, filetype="png")
         rect = img_doc[0].rect
-        # Scale PDF page points back to clean architectural sheet size (e.g. / 5.0 for 360 DPI)
         pw, ph = rect.width / 5.0, rect.height / 5.0
-        page = pdf_doc.new_page(width=pw, height=ph)
-        page.insert_image(fitz.Rect(0, 0, pw, ph), stream=png_bytes)
+        page = pdf_doc.new_page(width=pw + 2.0 * sheet_margin_pt, height=ph + 2.0 * sheet_margin_pt)
+        page.insert_image(
+            fitz.Rect(sheet_margin_pt, sheet_margin_pt, pw + sheet_margin_pt, ph + sheet_margin_pt),
+            stream=png_bytes,
+        )
         img_doc.close()
 
     pdf_doc.save(str(paths["combined_pdf"]), deflate=True)

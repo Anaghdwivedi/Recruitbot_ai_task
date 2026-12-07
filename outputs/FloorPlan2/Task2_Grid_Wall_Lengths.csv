@@ -7,6 +7,7 @@
 6,Numbered,Horizontal,2,"WL-014, WL-015",1650 + 8162,9811.8
 7,Numbered,Horizontal,1,WL-017,3967,3966.6
 SUBTOTAL (Numbered Grid Lines),Numbered,-,9,-,-,52175.1
+---,---,---,,---,---,
 A,Alphabetical,Vertical,1,WL-019,16469,16469.3
 B,Alphabetical,Vertical,0,-,0,0.0
 C,Alphabetical,Vertical,0,-,0,0.0
@@ -16,4 +17,5 @@ F,Alphabetical,Vertical,1,WL-025,4214,4214.1
 G,Alphabetical,Vertical,2,"WL-026, WL-027",3567 + 8072,11397.3
 H,Alphabetical,Vertical,2,"WL-030, WL-031",13861 + 387,13860.9
 SUBTOTAL (Alphabetical Grid Lines),Alphabetical,-,9,-,-,61274.9
+---,---,---,,---,---,
 TOTAL (All Grid Lines Combined),All,-,18,-,-,113450.0
